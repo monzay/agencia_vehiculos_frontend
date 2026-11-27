@@ -144,19 +144,27 @@ test("medios de pago: la lista de tarjetas y la de cheques aparecen solo con Sí
   await expect(tarjeta.getByText("Medios de pago", { exact: true })).toBeVisible();
 
   const medios = [
-    { pregunta: "¿Acepta tarjetas?", agregar: "Agregar tarjeta" },
-    { pregunta: "¿Acepta cheques?", agregar: "Agregar cheque" },
+    { pregunta: "¿Acepta tarjetas?", agregar: "Agregar tarjeta", ejemplo: "Visa" },
+    { pregunta: "¿Acepta cheques?", agregar: "Agregar cheque", ejemplo: "Al día" },
   ];
-  for (const { pregunta, agregar } of medios) {
+  for (const { pregunta, agregar, ejemplo } of medios) {
     const eleccion = tarjeta.getByLabel(pregunta);
     await expect(eleccion.locator("option")).toHaveText(["Sin definir", "Sí", "No"]);
     for (const opcion of ["Sin definir", "No"]) {
       await eleccion.selectOption({ label: opcion });
       await expect(tarjeta.getByLabel(agregar)).toHaveCount(0);
+      await expect(tarjeta.getByRole("button", { name: agregar })).toHaveCount(0);
+      await expect(tarjeta.getByPlaceholder(ejemplo, { exact: true })).toHaveCount(0);
+      await expect(tarjeta.getByRole("list").filter({ hasText: ejemplo })).toHaveCount(0);
     }
     await eleccion.selectOption({ label: "Sí" });
     await expect(tarjeta.getByLabel(agregar)).toBeVisible();
     await expect(tarjeta.getByRole("button", { name: agregar })).toBeVisible();
+    // El ejemplo se ve en el campo (placeholder) y no figura como nombre agregado.
+    await expect(tarjeta.getByPlaceholder(ejemplo, { exact: true })).toBeVisible();
+    await expect(tarjeta.getByLabel(agregar)).toHaveValue("");
+    await expect(tarjeta.getByRole("listitem")).toHaveCount(0);
+    await expect(tarjeta.getByText(ejemplo, { exact: true })).toHaveCount(0);
   }
 });
 

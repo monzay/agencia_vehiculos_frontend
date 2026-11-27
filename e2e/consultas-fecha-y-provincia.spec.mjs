@@ -11,6 +11,7 @@ const ZONA = "America/Argentina/Buenos_Aires";
 let prisma;
 let tokenAdmin;
 const creados = { clientes: [], sesiones: [] };
+let horaHoy; // "hh:mm:ss" de la consulta de hoy, en Argentina
 
 test.describe.configure({ mode: "serial" });
 
@@ -26,6 +27,18 @@ function diaEnArgentina(dias) {
 
 // Argentina es UTC-3 todo el año.
 const enArgentina = (dia, hora) => new Date(`${dia}T${hora}-03:00`);
+
+// "Hoy" nunca en el futuro: ahora menos 5 minutos; si eso cae en el día anterior (Argentina), ahora menos 1 minuto.
+function inicioDeHoy() {
+  const ahora = Date.now();
+  const diaAhora = diaEnArgentina(0);
+  let inicio = new Date(ahora - 5 * 60_000);
+  if (new Intl.DateTimeFormat("en-CA", { timeZone: ZONA }).format(inicio) !== diaAhora) inicio = new Date(ahora - 60_000);
+  return inicio;
+}
+
+const horaEnArgentina = (fecha) =>
+  new Intl.DateTimeFormat("es-AR", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(fecha);
 
 async function crearConsulta(sufijo, inicio) {
   const cliente = await prisma.clientes.create({
@@ -50,7 +63,10 @@ test.beforeAll(async () => {
     select: { id: true, rol: true, nombre: true },
   });
   tokenAdmin = firmarToken(admin);
-  await crearConsulta("de hoy", enArgentina(diaEnArgentina(0), "00:05:00")); // 00:05 de hoy: nunca queda en el futuro
+  const inicioHoy = inicioDeHoy();
+  inicioHoy.setMilliseconds(0);
+  horaHoy = horaEnArgentina(inicioHoy);
+  await crearConsulta("de hoy", inicioHoy);
   await crearConsulta("de ayer", enArgentina(diaEnArgentina(-1), "23:50:00"));
   await crearConsulta("antigua", enArgentina("2026-11-20", "10:30:15"));
 });
@@ -70,7 +86,7 @@ async function abrirConsultas(page) {
 }
 
 const fila = (page, sufijo) => page.locator("tr").filter({ hasText: nombreDe(sufijo) });
-const tarjetaMovil = (page, sufijo) => page.locator("div.rounded-xl").filter({ hasText: nombreDe(sufijo) });
+const tarjetaMovil = (page, sufijo) => page.locator('div[class~="md:hidden"] > div').filter({ hasText: nombreDe(sufijo) });
 
 test("la lista muestra Hoy y Ayer con la hora abajo", async ({ page }) => {
   await abrirConsultas(page);
@@ -78,7 +94,7 @@ test("la lista muestra Hoy y Ayer con la hora abajo", async ({ page }) => {
   const hoy = fila(page, "de hoy");
   await expect(hoy).toBeVisible();
   await expect(hoy.getByText("Hoy", { exact: true })).toBeVisible();
-  await expect(hoy.getByText("00:05:00", { exact: true })).toBeVisible();
+  await expect(hoy.getByText(horaHoy, { exact: true })).toBeVisible();
 
   const ayer = fila(page, "de ayer");
   await expect(ayer.getByText("Ayer", { exact: true })).toBeVisible();
@@ -91,12 +107,12 @@ test("la lista muestra Hoy y Ayer con la hora abajo", async ({ page }) => {
   // La hora va debajo de la fecha, en la misma celda.
   const celda = hoy.locator("td").filter({ hasText: "Hoy" });
   const cajaFecha = await celda.getByText("Hoy", { exact: true }).boundingBox();
-  const cajaHora = await celda.getByText("00:05:00", { exact: true }).boundingBox();
+  const cajaHora = await celda.getByText(horaHoy, { exact: true }).boundingBox();
   expect(cajaHora.y).toBeGreaterThan(cajaFecha.y);
 
   // En el celular, Hoy y Ayer también, con la hora al lado.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(tarjetaMovil(page, "de hoy")).toContainText(/Hoy\s*00:05:00/);
+  await expect(tarjetaMovil(page, "de hoy")).toContainText(new RegExp(`Hoy\\s*${horaHoy}`));
   await expect(tarjetaMovil(page, "de ayer")).toContainText(/Ayer\s*23:50:00/);
   await expect(tarjetaMovil(page, "antigua")).toContainText(/20\/11\/2026\s*10:30:15/);
 });
@@ -124,6 +140,15 @@ test("el detalle de la consulta no muestra la provincia y dice Hoy", async ({ pa
   await expect(detalle).toBeVisible();
   await expect(detalle).toContainText(nombreDe("de hoy"));
   await expect(detalle).toContainText("388");
-  await expect(detalle).toContainText(/Hoy\b.*00:05:00/);
+  await expect(detalle).toContainText(new RegExp(`Hoy\\b.*${horaHoy}`));
   await expect(detalle).not.toContainText("Jujuy");
+
+  // El de ayer también: dice Ayer con su hora.
+  await detalle.getByRole("button", { name: "Cerrar" }).click();
+  await expect(detalle).toHaveCount(0);
+  await fila(page, "de ayer").click();
+  const detalleAyer = page.getByRole("dialog");
+  await expect(detalleAyer).toContainText(nombreDe("de ayer"));
+  await expect(detalleAyer).toContainText(/Ayer.*23:50:00/);
+  await expect(detalleAyer).not.toContainText("Jujuy");
 });

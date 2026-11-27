@@ -19,12 +19,15 @@ const VACIO = {
   bancos: [],
   trabajaFinancieras: null,
   financieras: [],
-  financiaCasa: null,
   tiposCuota: null,
   garantia: null,
   garantiaDetalle: null,
   recibeUsados: null,
   usadosDetalle: null,
+  aceptaTarjetas: null,
+  tarjetas: [],
+  aceptaCheques: null,
+  cheques: [],
 };
 
 const TIPOS = [
@@ -49,7 +52,8 @@ function SelectSiNo({ id, etiqueta, valor, onCambio }) {
 }
 
 // Lista de nombres con campo para agregar y una cruz para sacar cada uno.
-function ListaNombres({ id, singular, nombres, onCambio, onError }) {
+// `ejemplo`: texto de ayuda del campo (no se guarda solo).
+function ListaNombres({ id, singular, ejemplo, nombres, onCambio, onError }) {
   const [nuevo, setNuevo] = useState("");
 
   function agregar() {
@@ -86,7 +90,7 @@ function ListaNombres({ id, singular, nombres, onCambio, onError }) {
         <Input
           id={id}
           value={nuevo}
-          placeholder={`Nombre de ${singular === "banco" ? "un banco" : "una financiera"}`}
+          placeholder={ejemplo}
           onChange={(e) => setNuevo(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -197,7 +201,7 @@ export function TarjetaCondiciones() {
           <div className="space-y-4">
             <SelectSiNo id="cv-bancos" etiqueta="¿Trabaja con bancos?" valor={estado.trabajaBancos} onCambio={(v) => cambiar("trabajaBancos", v)} />
             {estado.trabajaBancos === true && (
-              <ListaNombres id="cv-bancos-nuevo" singular="banco" nombres={estado.bancos} onCambio={(l) => cambiar("bancos", l)} onError={setError} />
+              <ListaNombres id="cv-bancos-nuevo" singular="banco" ejemplo="Nombre de un banco" nombres={estado.bancos} onCambio={(l) => cambiar("bancos", l)} onError={setError} />
             )}
             <SelectSiNo
               id="cv-financieras"
@@ -209,12 +213,12 @@ export function TarjetaCondiciones() {
               <ListaNombres
                 id="cv-financieras-nuevo"
                 singular="financiera"
+                ejemplo="Nombre de una financiera"
                 nombres={estado.financieras}
                 onCambio={(l) => cambiar("financieras", l)}
                 onError={setError}
               />
             )}
-            <SelectSiNo id="cv-casa" etiqueta="¿Financia por la casa?" valor={estado.financiaCasa} onCambio={(v) => cambiar("financiaCasa", v)} />
             <div className="grid gap-2">
               <Label htmlFor="cv-cuota">Tipos de cuota</Label>
               <select
@@ -230,6 +234,20 @@ export function TarjetaCondiciones() {
                 ))}
               </select>
             </div>
+          </div>
+
+          <Separator />
+
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-foreground">Medios de pago</h3>
+            <SelectSiNo id="cv-tarjetas" etiqueta="¿Acepta tarjetas?" valor={estado.aceptaTarjetas} onCambio={(v) => cambiar("aceptaTarjetas", v)} />
+            {estado.aceptaTarjetas === true && (
+              <ListaNombres id="cv-tarjetas-nuevo" singular="tarjeta" ejemplo="Visa" nombres={estado.tarjetas} onCambio={(l) => cambiar("tarjetas", l)} onError={setError} />
+            )}
+            <SelectSiNo id="cv-cheques" etiqueta="¿Acepta cheques?" valor={estado.aceptaCheques} onCambio={(v) => cambiar("aceptaCheques", v)} />
+            {estado.aceptaCheques === true && (
+              <ListaNombres id="cv-cheques-nuevo" singular="cheque" ejemplo="Al día" nombres={estado.cheques} onCambio={(l) => cambiar("cheques", l)} onError={setError} />
+            )}
           </div>
 
           <Separator />

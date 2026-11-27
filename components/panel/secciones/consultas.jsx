@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  Phone, Car, Tag, User, UserCheck, Loader2, ChevronRight, CheckCircle2, Circle, MapPin, BellRing, Landmark, ArrowRight, MessageCircle,
+  Phone, Car, Tag, User, UserCheck, Loader2, ChevronRight, CheckCircle2, Circle, BellRing, Landmark, ArrowRight, MessageCircle,
 } from "lucide-react";
 import { urlWhatsAppCliente } from "@/lib/constantes";
+import { fechaDeConsulta } from "@/lib/fecha-consulta";
 import { obtenerConsultas, marcarConsultaAtendida } from "@/lib/api";
 import { usarListaPaginada } from "@/hooks/usar-lista-paginada";
 import { combinadorClases as cn } from "@/lib/utilidades";
@@ -109,7 +110,6 @@ const COLUMNAS = [
   { label: "Cliente" },
   { label: "Asesor asignado" },
   { label: "Teléfono" },
-  { label: "Provincia" },
   { label: "Hora de la consulta" },
   { label: "Clasificación" },
   { label: "Atención" },
@@ -123,6 +123,12 @@ function fechaHora(iso) {
   });
 }
 
+// "Hoy 14:05:00", "Ayer 23:50:00" o "20/11/2026 10:30:15" en una sola línea (tarjetas del celular).
+function textoFecha(iso) {
+  const { fecha, hora } = fechaDeConsulta(iso);
+  return hora ? `${fecha} ${hora}` : fecha;
+}
+
 function tituloConsulta(c) {
   if (c.vehiculo) return `${c.vehiculo.marca} ${c.vehiculo.modelo}${c.vehiculo.anio ? " " + c.vehiculo.anio : ""}`;
   if (c.tipoLead === "venta") return "Quiere vender su vehículo";
@@ -130,7 +136,8 @@ function tituloConsulta(c) {
 }
 
 function datosDelCliente(c) {
-  return [c.nombre || "Sin nombre", c.telefonoLocal, c.provincia, fechaHora(c.hora)].filter(Boolean).join(" · ");
+  const { fecha, hora } = fechaDeConsulta(c.hora);
+  return [c.nombre || "Sin nombre", c.telefonoLocal, fecha, hora].filter(Boolean).join(" · ");
 }
 
 // `onAvanzar(sesionId)`: abre el menú de operaciones. `onVerAvance(avance)`: lleva a
@@ -268,13 +275,8 @@ export function SeccionConsultas({ busqueda, nuevoDesde = null, abrirId = null, 
                     {c.telefonoLocal ? <span className="inline-flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 shrink-0" /> {c.telefonoLocal}</span> : "—"}
                   </td>
                   <td className={`${CELDA} text-muted-foreground whitespace-nowrap`}>
-                    {c.provincia
-                      ? <span className="inline-flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {c.provincia}</span>
-                      : <span title="No se pudo deducir del código de área">—</span>}
-                  </td>
-                  <td className={`${CELDA} text-muted-foreground whitespace-nowrap`}>
                     {(() => {
-                      const [fecha, hora] = fechaHora(c.hora).split(", ");
+                      const { fecha, hora } = fechaDeConsulta(c.hora);
                       return (
                         <div className="flex flex-col leading-tight">
                           <span>{fecha}</span>
@@ -337,12 +339,7 @@ export function SeccionConsultas({ busqueda, nuevoDesde = null, abrirId = null, 
                     <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
                       <Phone className="w-3 h-3 shrink-0" /> {c.telefonoLocal || "—"}
                     </span>
-                    {c.provincia && (
-                      <span className="inline-flex items-center gap-1 min-w-0 truncate">
-                        <MapPin className="w-3 h-3 shrink-0" /> {c.provincia}
-                      </span>
-                    )}
-                    <span className="whitespace-nowrap shrink-0">{fechaHora(c.hora)}</span>
+                    <span className="whitespace-nowrap shrink-0">{textoFecha(c.hora)}</span>
                   </div>
                 </button>
 

@@ -13,8 +13,9 @@ let tokenAsesor = null;
 let original = null;
 
 const VACIO = {
-  trabajaBancos: null, bancos: [], trabajaFinancieras: null, financieras: [], financiaCasa: null,
+  trabajaBancos: null, bancos: [], trabajaFinancieras: null, financieras: [],
   tiposCuota: null, garantia: null, garantiaDetalle: null, recibeUsados: null, usadosDetalle: null,
+  aceptaTarjetas: null, tarjetas: [], aceptaCheques: null, cheques: [],
 };
 
 test.describe.configure({ mode: "serial" });
@@ -117,16 +118,73 @@ test("el admin carga y guarda: bancos, Galicia y Fija y UVA siguen al recargar",
   await expect(recargada.getByLabel("Tipos de cuota")).toHaveValue("fija_y_uva");
 });
 
-test("la tarjeta tiene los tres Sí/No y, con Sí en financieras, la lista con Agregar financiera", async ({ page }) => {
+test("la tarjeta tiene los dos Sí/No de financiación y, con Sí en financieras, la lista con Agregar financiera", async ({ page }) => {
   await preparar();
   const tarjeta = await abrirConfiguracion(page, tokenAdmin);
-  for (const etiqueta of ["¿Trabaja con bancos?", "¿Trabaja con financieras?", "¿Financia por la casa?"]) {
+  for (const etiqueta of ["¿Trabaja con bancos?", "¿Trabaja con financieras?"]) {
     await expect(tarjeta.getByLabel(etiqueta).locator("option")).toHaveText(["Sin definir", "Sí", "No"]);
   }
   await expect(tarjeta.getByLabel("Agregar financiera")).toHaveCount(0);
   await tarjeta.getByLabel("¿Trabaja con financieras?").selectOption({ label: "Sí" });
   await expect(tarjeta.getByLabel("Agregar financiera")).toBeVisible();
   await expect(tarjeta.getByRole("button", { name: "Agregar financiera" })).toBeVisible();
+});
+
+test("la tarjeta no muestra ¿Financia por la casa?", async ({ page }) => {
+  await preparar();
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
+  await expect(tarjeta.getByLabel("¿Trabaja con bancos?")).toBeVisible();
+  await expect(tarjeta.getByText("¿Financia por la casa?")).toHaveCount(0);
+  await expect(tarjeta.getByLabel("¿Financia por la casa?")).toHaveCount(0);
+});
+
+test("medios de pago: la lista de tarjetas y la de cheques aparecen solo con Sí", async ({ page }) => {
+  await preparar();
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
+  await expect(tarjeta.getByText("Medios de pago", { exact: true })).toBeVisible();
+
+  const medios = [
+    { pregunta: "¿Acepta tarjetas?", agregar: "Agregar tarjeta" },
+    { pregunta: "¿Acepta cheques?", agregar: "Agregar cheque" },
+  ];
+  for (const { pregunta, agregar } of medios) {
+    const eleccion = tarjeta.getByLabel(pregunta);
+    await expect(eleccion.locator("option")).toHaveText(["Sin definir", "Sí", "No"]);
+    for (const opcion of ["Sin definir", "No"]) {
+      await eleccion.selectOption({ label: opcion });
+      await expect(tarjeta.getByLabel(agregar)).toHaveCount(0);
+    }
+    await eleccion.selectOption({ label: "Sí" });
+    await expect(tarjeta.getByLabel(agregar)).toBeVisible();
+    await expect(tarjeta.getByRole("button", { name: agregar })).toBeVisible();
+  }
+});
+
+test("medios de pago: tarjetas en Sí con Visa y cheques en No se guardan y siguen al recargar", async ({ page }) => {
+  await preparar();
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
+
+  await tarjeta.getByLabel("¿Acepta tarjetas?").selectOption({ label: "Sí" });
+  await tarjeta.getByLabel("Agregar tarjeta").fill("Visa");
+  await tarjeta.getByRole("button", { name: "Agregar tarjeta" }).click();
+  await expect(tarjeta.getByText("Visa", { exact: true })).toBeVisible();
+  await tarjeta.getByLabel("¿Acepta cheques?").selectOption({ label: "No" });
+  await tarjeta.getByRole("button", { name: "Guardar condiciones" }).click();
+  await expect(page.getByText("Condiciones actualizadas")).toBeVisible();
+
+  const guardado = await leer(tokenAdmin);
+  expect(guardado.aceptaTarjetas).toBe(true);
+  expect(guardado.tarjetas).toEqual(["Visa"]);
+  expect(guardado.aceptaCheques).toBe(false);
+  expect(guardado.cheques).toEqual([]);
+  expect("financiaCasa" in guardado).toBe(false);
+
+  await page.reload();
+  const recargada = await abrirConfiguracion(page, tokenAdmin);
+  await expect(recargada.getByLabel("¿Acepta tarjetas?")).toHaveValue("si");
+  await expect(recargada.getByText("Visa", { exact: true })).toBeVisible();
+  await expect(recargada.getByLabel("¿Acepta cheques?")).toHaveValue("no");
+  await expect(recargada.getByLabel("Agregar cheque")).toHaveCount(0);
 });
 
 test("un banco repetido o un nombre vacío muestran el error y no mandan ningún PUT", async ({ page }) => {

@@ -28,6 +28,9 @@ const VACIO = {
   tarjetas: [],
   aceptaCheques: null,
   cheques: [],
+  aceptaEfectivo: null,
+  aceptaTransferencia: null,
+  aceptaDolares: null,
 };
 
 const TIPOS = [
@@ -248,6 +251,9 @@ export function TarjetaCondiciones() {
             {estado.aceptaCheques === true && (
               <ListaNombres id="cv-cheques-nuevo" singular="cheque" ejemplo="Al día" nombres={estado.cheques} onCambio={(l) => cambiar("cheques", l)} onError={setError} />
             )}
+            <SelectSiNo id="cv-efectivo" etiqueta="¿Acepta efectivo?" valor={estado.aceptaEfectivo} onCambio={(v) => cambiar("aceptaEfectivo", v)} />
+            <SelectSiNo id="cv-transferencia" etiqueta="¿Acepta transferencia?" valor={estado.aceptaTransferencia} onCambio={(v) => cambiar("aceptaTransferencia", v)} />
+            <SelectSiNo id="cv-dolares" etiqueta="¿Acepta dólares?" valor={estado.aceptaDolares} onCambio={(v) => cambiar("aceptaDolares", v)} />
           </div>
 
           <Separator />

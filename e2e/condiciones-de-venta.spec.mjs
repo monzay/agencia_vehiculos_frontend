@@ -204,7 +204,7 @@ test("medios de pago: efectivo, transferencia y dólares se guardan con Sí, No 
   for (const pregunta of preguntas) {
     const eleccion = tarjeta.getByLabel(pregunta);
     await expect(eleccion.locator("option")).toHaveText(["Sin definir", "Sí", "No"]);
-    await expect(eleccion).toHaveValue("");
+    await expect(eleccion).toHaveValue("sin_definir");
     // Ni con Sí aparece una lista para agregar nombres.
     await eleccion.selectOption({ label: "Sí" });
     await expect(tarjeta.getByRole("button", { name: /^Agregar (efectivo|transferencia|dólares)/ })).toHaveCount(0);
@@ -226,7 +226,7 @@ test("medios de pago: efectivo, transferencia y dólares se guardan con Sí, No 
   const recargada = await abrirConfiguracion(page, tokenAdmin);
   await expect(recargada.getByLabel("¿Acepta efectivo?")).toHaveValue("si");
   await expect(recargada.getByLabel("¿Acepta transferencia?")).toHaveValue("no");
-  await expect(recargada.getByLabel("¿Acepta dólares?")).toHaveValue("");
+  await expect(recargada.getByLabel("¿Acepta dólares?")).toHaveValue("sin_definir");
   await expect(recargada.getByRole("listitem")).toHaveCount(0);
 });
 

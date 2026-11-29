@@ -16,6 +16,7 @@ const VACIO = {
   trabajaBancos: null, bancos: [], trabajaFinancieras: null, financieras: [],
   tiposCuota: null, garantia: null, garantiaDetalle: null, recibeUsados: null, usadosDetalle: null,
   aceptaTarjetas: null, tarjetas: [], aceptaCheques: null, cheques: [],
+  aceptaEfectivo: null, aceptaTransferencia: null, aceptaDolares: null,
 };
 
 test.describe.configure({ mode: "serial" });
@@ -193,6 +194,40 @@ test("medios de pago: tarjetas en Sí con Visa y cheques en No se guardan y sigu
   await expect(recargada.getByText("Visa", { exact: true })).toBeVisible();
   await expect(recargada.getByLabel("¿Acepta cheques?")).toHaveValue("no");
   await expect(recargada.getByLabel("Agregar cheque")).toHaveCount(0);
+});
+
+test("medios de pago: efectivo, transferencia y dólares se guardan con Sí, No y Sin definir, sin lista", async ({ page }) => {
+  await preparar();
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
+
+  const preguntas = ["¿Acepta efectivo?", "¿Acepta transferencia?", "¿Acepta dólares?"];
+  for (const pregunta of preguntas) {
+    const eleccion = tarjeta.getByLabel(pregunta);
+    await expect(eleccion.locator("option")).toHaveText(["Sin definir", "Sí", "No"]);
+    await expect(eleccion).toHaveValue("");
+    // Ni con Sí aparece una lista para agregar nombres.
+    await eleccion.selectOption({ label: "Sí" });
+    await expect(tarjeta.getByRole("button", { name: /^Agregar (efectivo|transferencia|dólares)/ })).toHaveCount(0);
+    await expect(tarjeta.getByLabel(/^Agregar (efectivo|transferencia|dólares)/)).toHaveCount(0);
+  }
+
+  await tarjeta.getByLabel("¿Acepta efectivo?").selectOption({ label: "Sí" });
+  await tarjeta.getByLabel("¿Acepta transferencia?").selectOption({ label: "No" });
+  await tarjeta.getByLabel("¿Acepta dólares?").selectOption({ label: "Sin definir" });
+  await tarjeta.getByRole("button", { name: "Guardar condiciones" }).click();
+  await expect(page.getByText("Condiciones actualizadas")).toBeVisible();
+
+  const guardado = await leer(tokenAdmin);
+  expect(guardado.aceptaEfectivo).toBe(true);
+  expect(guardado.aceptaTransferencia).toBe(false);
+  expect(guardado.aceptaDolares).toBe(null);
+
+  await page.reload();
+  const recargada = await abrirConfiguracion(page, tokenAdmin);
+  await expect(recargada.getByLabel("¿Acepta efectivo?")).toHaveValue("si");
+  await expect(recargada.getByLabel("¿Acepta transferencia?")).toHaveValue("no");
+  await expect(recargada.getByLabel("¿Acepta dólares?")).toHaveValue("");
+  await expect(recargada.getByRole("listitem")).toHaveCount(0);
 });
 
 test("un banco repetido o un nombre vacío muestran el error y no mandan ningún PUT", async ({ page }) => {

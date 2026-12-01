@@ -13,6 +13,7 @@ import { numerarVehiculos } from "@/lib/vehiculos";
 import { fechaCorta } from "./senas/formato";
 import { Campo, CampoNumero } from "../ui/campo";
 import { ImportarLista } from "./vehiculos/importar-lista";
+import { QrVehiculo } from "../qr-vehiculo";
 import { EliminarVehiculo } from "./vehiculos/eliminar-vehiculo";
 import { TIPOS_VEHICULO, tipoVehiculo } from "@/lib/tipos-vehiculo";
 import { COMBUSTIBLES, etiquetaCombustible } from "@/lib/combustibles";
@@ -451,6 +452,7 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
                 <th className="px-5 py-3 font-medium text-xs uppercase tracking-wide">Precio</th>
                 <th className="px-5 py-3 font-medium text-xs uppercase tracking-wide">Condición</th>
                 <th className="px-5 py-3 font-medium text-xs uppercase tracking-wide">Beneficios</th>
+                <th className="px-5 py-3 font-medium text-xs uppercase tracking-wide">QR</th>
                 {esAdmin && <th className="px-5 py-3 text-right">Acciones</th>}
               </tr>
             </thead>
@@ -498,6 +500,7 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
                       {beneficios(v)}
                     </div>
                   </td>
+                  <td className="px-5 py-3.5 text-muted-foreground tabular-nums">{v.escaneosQr ?? 0}</td>
                   {esAdmin && (
                     <td className="px-5 py-3.5">
                       <div className="flex justify-end">{accionesVehiculo(v)}</div>
@@ -546,6 +549,9 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
                       <span className="font-medium text-foreground">{precioARS(v.precio)}</span>
                     )}
                   </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    QR: {v.escaneosQr ?? 0} {(v.escaneosQr ?? 0) === 1 ? "escaneo" : "escaneos"}
+                  </p>
                 </div>
               </button>
               {(v.descuento || (v.promociones || []).length > 0 || v.sena) && (
@@ -788,6 +794,12 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
                   ))}
                 </div>
               )}
+
+              {/* QR del auto: lo ven admin y asesor */}
+              <div className="border-t border-border pt-4">
+                <p className="text-xs text-muted-foreground mb-3">QR</p>
+                <QrVehiculo vehiculo={detalle} />
+              </div>
             </div>
 
             <div className="flex justify-end px-6 py-4 border-t border-border">

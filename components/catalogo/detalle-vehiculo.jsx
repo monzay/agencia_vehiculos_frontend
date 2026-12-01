@@ -16,7 +16,8 @@ import {
 } from "@/lib/vehiculos";
 import { obtenerUrlWhatsAppBotVehiculo } from "@/lib/constantes";
 import { useNombreAgencia } from "@/lib/negocio";
-import { obtenerVehiculo, registrarVistaVehiculo } from "@/lib/api";
+import { obtenerVehiculo, obtenerSituacionVehiculo, registrarVistaVehiculo } from "@/lib/api";
+import { SituacionVehiculo } from "@/components/catalogo/situacion-vehiculo";
 
 // Fila de ficha técnica: regla superior, icono rojo, rótulo mono y valor. Es la
 // misma pieza que usa la sección de contacto de la portada.
@@ -34,21 +35,52 @@ function Especificacion({ icon: Icon, rotulo, children }) {
   );
 }
 
-function DetalleVehiculo({ refVehiculo }) {
-  const [vehiculo, setVehiculo] = useState(null);
+// Carga la ficha. Si da 404 pregunta la situación del auto (señado, vendido...).
+// Devuelve { vehiculo } | { situacion } | { noEncontrado: true }; lanza ante
+// cualquier error que no sea un 404 (red, servidor).
+async function cargarFicha(ref) {
+  try {
+    return { vehiculo: await obtenerVehiculo(ref) };
+  } catch (e) {
+    if (e?.status !== 404) throw e;
+  }
+  let situacion;
+  try {
+    situacion = await obtenerSituacionVehiculo(ref);
+  } catch (e) {
+    if (e?.status === 404) return { noEncontrado: true };
+    throw e;
+  }
+  if (situacion?.estado !== "disponible") return { situacion };
+  // Volvió a la venta entre los dos pedidos: se pide la ficha una sola vez más.
+  try {
+    return { vehiculo: await obtenerVehiculo(ref) };
+  } catch (e) {
+    if (e?.status === 404) return { noEncontrado: true };
+    throw e;
+  }
+}
+
+function DetalleVehiculo({ refVehiculo, origen }) {
+  const [resultado, setResultado] = useState(null);
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState(null);
+  const [fallo, setFallo] = useState(false);
+  const [intento, setIntento] = useState(0);
   const [fotoActiva, setFotoActiva] = useState(0);
 
   useEffect(() => {
     let activo = true;
     setCargando(true);
-    obtenerVehiculo(refVehiculo)
-      .then((data) => { if (activo) setVehiculo(data); })
-      .catch((e) => { if (activo) setError(e.message); })
+    setFallo(false);
+    cargarFicha(refVehiculo)
+      .then((r) => { if (activo) setResultado(r); })
+      .catch(() => { if (activo) setFallo(true); })
       .finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
-  }, [refVehiculo]);
+  }, [refVehiculo, intento]);
+
+  const vehiculo = resultado?.vehiculo ?? null;
+  const situacion = resultado?.situacion ?? null;
 
   // Interés por vehículo: una visita por ficha abierta. Va en su propio efecto
   // —no atado a que el fetch salga bien— porque la visita ya ocurrió.
@@ -59,8 +91,15 @@ function DetalleVehiculo({ refVehiculo }) {
   useEffect(() => {
     if (vistaEnviada.current === refVehiculo) return;
     vistaEnviada.current = refVehiculo;
-    registrarVistaVehiculo(refVehiculo);
-  }, [refVehiculo]);
+    registrarVistaVehiculo(refVehiculo, origen);
+    // Entró por el QR: se saca ?origen=qr de la barra (sin recargar) para que la
+    // dirección que el cliente copie o comparta no cuente como escaneo.
+    if (origen === "qr") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("origen");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
+  }, [refVehiculo, origen]);
 
   return (
     <section className="relative pt-24 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-28">
@@ -81,7 +120,27 @@ function DetalleVehiculo({ refVehiculo }) {
           </div>
         )}
 
-        {!cargando && (error || !vehiculo) && (
+        {!cargando && fallo && (
+          <div className="py-24 text-center">
+            <p className="text-3xl lg:text-4xl font-display tracking-tight mb-3">
+              No pudimos cargar el vehículo
+            </p>
+            <p className="text-sm text-muted-foreground mb-8">
+              Hubo un problema de conexión. Probá de nuevo en un momento.
+            </p>
+            <Boton
+              size="lg"
+              onClick={() => setIntento((n) => n + 1)}
+              className="rounded-full px-8 h-12 text-sm bg-brand text-white hover:bg-white hover:text-brand border-0 hover:border hover:border-brand transition-all duration-300"
+            >
+              Reintentar
+            </Boton>
+          </div>
+        )}
+
+        {!cargando && !fallo && situacion && <SituacionVehiculo situacion={situacion} />}
+
+        {!cargando && !fallo && !situacion && !vehiculo && (
           <div className="py-24 text-center">
             <p className="text-3xl lg:text-4xl font-display tracking-tight mb-3">
               Vehículo no encontrado
@@ -101,7 +160,7 @@ function DetalleVehiculo({ refVehiculo }) {
           </div>
         )}
 
-        {!cargando && !error && vehiculo && (
+        {!cargando && !fallo && vehiculo && (
           <DetalleContenido
             vehiculo={vehiculo}
             fotoActiva={fotoActiva}

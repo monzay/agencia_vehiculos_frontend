@@ -18,6 +18,7 @@ import { obtenerUrlWhatsAppBotVehiculo } from "@/lib/constantes";
 import { useNombreAgencia } from "@/lib/negocio";
 import { obtenerVehiculo, obtenerSituacionVehiculo, registrarVistaVehiculo } from "@/lib/api";
 import { SituacionVehiculo } from "@/components/catalogo/situacion-vehiculo";
+import { origenParaRegistrar } from "@/lib/qr";
 
 // Fila de ficha técnica: regla superior, icono rojo, rótulo mono y valor. Es la
 // misma pieza que usa la sección de contacto de la portada.
@@ -91,7 +92,14 @@ function DetalleVehiculo({ refVehiculo, origen }) {
   useEffect(() => {
     if (vistaEnviada.current === refVehiculo) return;
     vistaEnviada.current = refVehiculo;
-    registrarVistaVehiculo(refVehiculo, origen);
+    // Solo cuenta un escaneo por auto y por pestaña, aunque se vuelva con "atrás".
+    let almacen;
+    try {
+      almacen = window.sessionStorage;
+    } catch {
+      // Almacenamiento bloqueado: se cuenta como qr, igual que antes.
+    }
+    registrarVistaVehiculo(refVehiculo, origenParaRegistrar(origen, refVehiculo, almacen));
     // Entró por el QR: se saca ?origen=qr de la barra (sin recargar) para que la
     // dirección que el cliente copie o comparta no cuente como escaneo.
     if (origen === "qr") {

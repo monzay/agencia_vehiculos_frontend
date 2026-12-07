@@ -101,3 +101,75 @@ export async function prepararDatos() {
 
   return { prisma, sello, crearCliente, crearAcceso, crearAsesor, limpiar };
 }
+
+const HORA_MS = 60 * 60 * 1000;
+const CLAVES_CONFIG = ["chat_web_activo", "chat_web_desde", "whatsapp_solo_bot"];
+
+/** Hace `horas` horas, como fecha. */
+export const haceHoras = (horas) => new Date(Date.now() - horas * HORA_MS);
+
+/**
+ * Lo que necesita la prueba del panel además de `prepararDatos`: el admin que ya existe, mensajes con
+ * canal y autor, usuarios con nombre propio y la configuración del chat web guardada para restaurarla.
+ * `limpiar()` va ANTES del `limpiar()` de `prepararDatos` (que desconecta Prisma).
+ * @param {Awaited<ReturnType<typeof prepararDatos>>} datos
+ */
+export async function prepararApoyoPanel(datos) {
+  const { prisma, sello } = datos;
+  const { firmarToken } = await import(new URL("src/lib/auth.js", BACKEND).href);
+  const usuariosCreados = [];
+
+  // El admin único de la base local: la prueba no crea otro.
+  const admin = await prisma.usuarios.findFirst({
+    where: { rol: "admin", activo: true, deleted_at: null },
+    select: { id: true, rol: true, nombre: true },
+  });
+  if (!admin) throw new Error("La base local no tiene un admin activo");
+
+  const filasOriginales = await prisma.configuracion.findMany({ where: { clave: { in: CLAVES_CONFIG } } });
+
+  /** Un mensaje del historial. `canal` se omite para usar el valor por defecto de la base (los viejos). */
+  async function sembrarMensaje(clienteId, { direccion, mensaje, canal, pasoNodo = null, usuarioId = null, hace = 0 }) {
+    return prisma.historial_mensajes.create({
+      data: {
+        cliente_id: clienteId,
+        direccion,
+        mensaje,
+        paso_nodo: pasoNodo,
+        usuario_id: usuarioId,
+        created_at: haceHoras(hace),
+        ...(canal ? { canal } : {}),
+      },
+    });
+  }
+
+  /** Un usuario asesor con el nombre dado (sin ficha: solo firma mensajes). */
+  async function crearUsuarioConNombre(nombre) {
+    const usuario = await prisma.usuarios.create({
+      data: { nombre, email: `${sello.toLowerCase()}-${usuariosCreados.length}@example.com`, password_hash: "x", rol: "asesor" },
+      select: { id: true },
+    });
+    usuariosCreados.push(usuario.id);
+    return usuario.id;
+  }
+
+  async function ponerConfig(clave, valor) {
+    await prisma.configuracion.upsert({ where: { clave }, update: { valor }, create: { clave, valor } });
+  }
+
+  /** Devuelve la configuración a como estaba: lo que no existía se borra (la tabla no tiene `deleted_at`). */
+  async function restaurarConfig() {
+    for (const clave of CLAVES_CONFIG) {
+      const original = filasOriginales.find((f) => f.clave === clave);
+      if (original) await ponerConfig(clave, original.valor);
+      else await prisma.configuracion.deleteMany({ where: { clave } });
+    }
+  }
+
+  async function limpiar() {
+    await restaurarConfig();
+    await prisma.usuarios.deleteMany({ where: { id: { in: usuariosCreados } } });
+  }
+
+  return { tokenAdmin: firmarToken(admin), sembrarMensaje, crearUsuarioConNombre, ponerConfig, restaurarConfig, limpiar };
+}

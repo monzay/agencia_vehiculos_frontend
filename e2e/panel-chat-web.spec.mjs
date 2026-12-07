@@ -46,6 +46,7 @@ async function abrirConsulta(page, token, cliente) {
 /** `crearCliente` nombra a la persona con un contador; lo leemos de la base para armar el nombre. */
 async function nuevoCliente(opciones) {
   const cliente = await datos.crearCliente(opciones);
+  await apoyo.volverUtil(cliente.sesionId);
   const ficha = await datos.prisma.clientes.findUnique({ where: { id: cliente.id }, select: { nombre: true } });
   return { ...cliente, etiqueta: ficha.nombre.slice(datos.sello.length + 1) };
 }
@@ -130,7 +131,7 @@ test("Falla el aviso", async ({ page }) => {
   });
 
   await abrirConsulta(page, apoyo.tokenAdmin, cliente);
-  await page.getByPlaceholder(/^Escribí tu respuesta/).fill("Te respondo por la web");
+  await page.locator("textarea").fill("Te respondo por la web");
   await page.getByRole("button", { name: "Enviar" }).click();
 
   await expect(page.getByRole("status").filter({ hasText: AVISO_FALLIDO })).toBeVisible();

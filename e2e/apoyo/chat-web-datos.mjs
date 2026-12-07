@@ -143,6 +143,11 @@ export async function prepararApoyoPanel(datos) {
     });
   }
 
+  /** El backend no lista las consultas "vacías" (sin auto, clasificación, pago ni puntos): la hace útil. */
+  async function volverUtil(sesionId) {
+    await prisma.chat_estado.update({ where: { id: sesionId }, data: { clasificacion: "CALIENTE", score: 10 } });
+  }
+
   /** Un usuario asesor con el nombre dado (sin ficha: solo firma mensajes). */
   async function crearUsuarioConNombre(nombre) {
     const usuario = await prisma.usuarios.create({
@@ -171,5 +176,5 @@ export async function prepararApoyoPanel(datos) {
     await prisma.usuarios.deleteMany({ where: { id: { in: usuariosCreados } } });
   }
 
-  return { tokenAdmin: firmarToken(admin), sembrarMensaje, crearUsuarioConNombre, ponerConfig, restaurarConfig, limpiar };
+  return { tokenAdmin: firmarToken(admin), volverUtil, sembrarMensaje, crearUsuarioConNombre, ponerConfig, restaurarConfig, limpiar };
 }

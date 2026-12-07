@@ -1,6 +1,6 @@
 import { Bricolage_Grotesque, Instrument_Sans, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { GeistSans } from "geist/font/sans";
-import { Analytics } from "@vercel/analytics/next";
+import { Analitica } from "@/components/analitica";
 import "./globals.css";
 
 // Tipografía del sitio.
@@ -37,7 +37,7 @@ function DisenoRaiz({
   return <html lang="es" className="bg-background">
       <body className={`${instrumentSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} ${bricolage.variable} ${GeistSans.variable} font-sans antialiased`}>
         {children}
-        <Analytics />
+        <Analitica />
       </body>
     </html>;
 }

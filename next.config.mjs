@@ -25,6 +25,42 @@ const cspEstricta = [
   "object-src 'none'",
 ].join("; ");
 
+// CSP propia del chat (/chat y /chat/<código>): sin scripts de terceros ni la
+// analítica, micrófono solo para el mismo sitio, fotos solo del Blob público.
+const esDesarrollo = process.env.NODE_ENV !== "production";
+const origenApi = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_API_URL).origin;
+  } catch {
+    return null;
+  }
+})();
+const backendLocal = esDesarrollo ? ["http://localhost:4000", ...(hostEnRed ? [`http://${hostEnRed}:4000`] : [])] : [];
+const origenesBackend = [...new Set([...(origenApi ? [origenApi] : []), ...backendLocal])];
+
+const cspChat = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  // En desarrollo, las fotos del Blob simulado salen del backend local.
+  `img-src ${["'self'", "data:", "blob:", "https://*.public.blob.vercel-storage.com", ...(esDesarrollo ? origenesBackend : [])].join(" ")}`,
+  "font-src 'self' data:",
+  `connect-src ${["'self'", ...origenesBackend].join(" ")}`,
+  "media-src 'self' blob:",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join("; ");
+
+const headersChat = [
+  { key: "Content-Security-Policy", value: cspChat },
+  { key: "X-Robots-Tag", value: "noindex" },
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
+  { key: "X-Frame-Options", value: "DENY" },
+];
+
 const headersComunes = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -58,6 +94,9 @@ const nextConfig = {
     return [
       // CSP estricta y headers de seguridad para todo el sitio.
       { source: "/(.*)", headers: [{ key: "Content-Security-Policy", value: cspEstricta }, ...headersComunes] },
+      // El chat: van DESPUÉS de la global porque en Next gana la última regla que pone el mismo encabezado.
+      { source: "/chat", headers: headersChat },
+      { source: "/chat/:path*", headers: headersChat },
     ];
   },
 };

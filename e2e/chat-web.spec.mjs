@@ -155,7 +155,19 @@ test("El cliente mandó la foto de su usado", async ({ page }) => {
   await page.locator('input[type="file"]').setInputFiles({ name: "e2e-foto-usado.jpg", mimeType: "image/jpeg", buffer: jpg });
   expect((await respuesta).status()).toBeLessThan(300);
 
+  const lectura = page.waitForResponse((r) => /\/api\/chat\/mensajes\?desde=0(&|$)/.test(r.url()) && r.request().method() === "GET", { timeout: 30_000 });
   await page.reload();
+  const cuerpo = await (await lectura).json();
+  const crudo = JSON.stringify(cuerpo);
+  const delCliente = cuerpo.mensajes.filter((m) => m.autor === "cliente" && m.texto === "📷 Foto");
+  expect(delCliente.length).toBeGreaterThan(0);
+  for (const mensaje of delCliente) expect(mensaje.fotos).toBeNull();
+  for (const prohibido of [jpg.toString("base64"), "data:", "e2e-foto-usado"]) {
+    expect(crudo).not.toContain(prohibido);
+  }
+  // Las fotos del auto de José (test 3) sí traen URL del Blob; las del cliente, nunca.
+  expect(JSON.stringify(delCliente)).not.toContain(".public.blob.vercel-storage.com");
+
   await expect(page.getByText("📷 Foto", { exact: true }).first()).toBeVisible();
   await expect(page.locator('img[src^="data:"], img[src^="blob:"], img[src*="e2e-foto-usado"]')).toHaveCount(0);
 });

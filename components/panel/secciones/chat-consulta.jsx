@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Send, Bot, User, Headset, RotateCcw, Unplug } from "lucide-react";
-import { obtenerConsulta, devolverABot, obtenerMe } from "@/lib/api";
+import { obtenerConsulta, devolverABot } from "@/lib/api";
 import { enviarMensajePorCanal, cortarChatWeb, obtenerConfigChatWeb } from "@/lib/api-chat-web";
 import { etiquetaDelMensaje, opcionesDeCanal } from "@/lib/panel-chat-web";
-import { SelectorCanal, canalEfectivo } from "./chat-canal";
+import { SelectorCanal } from "./chat-canal";
 import { Boton } from "../ui/boton";
 import { fotosDelUsado } from "@/lib/fotos-usado";
 
@@ -42,9 +42,9 @@ const CONFIRMAR_CORTE = "¿Cortar el chat web de este cliente? El celular que lo
 // Estilo de la burbuja según quién escribió: el cliente a la izquierda; el bot y el asesor a la
 // derecha (los dos "nuestros"), distinguidos por color e ícono.
 const AUTOR = {
-  cliente: { etiqueta: "Cliente", icono: User, derecha: false, clase: "bg-card border-border" },
-  bot: { etiqueta: "José (bot)", icono: Bot, derecha: true, clase: "bg-primary/10 border-primary/30" },
-  humano: { etiqueta: "Asesor", icono: Headset, derecha: true, clase: "bg-emerald-500/10 border-emerald-500/30" },
+  cliente: { icono: User, derecha: false, clase: "bg-card border-border" },
+  bot: { icono: Bot, derecha: true, clase: "bg-primary/10 border-primary/30" },
+  humano: { icono: Headset, derecha: true, clase: "bg-emerald-500/10 border-emerald-500/30" },
 };
 
 function hora(iso) {
@@ -74,7 +74,7 @@ function Burbuja({ m }) {
 
 // Chat completo de una consulta + panel para intervenir: responder desde acá pausa el bot
 // (toma la conversación); "Devolver al bot" lo reactiva. Se refresca solo por polling.
-export function ChatConsulta({ sesionId }) {
+export function ChatConsulta({ sesionId, rol }) {
   const [detalle, setDetalle] = useState(null);
   const [error, setError] = useState(null);
   const [texto, setTexto] = useState("");
@@ -83,39 +83,55 @@ export function ChatConsulta({ sesionId }) {
   const [canal, setCanal] = useState("web");
   const [advertencia, setAdvertencia] = useState(null);
   const [aviso, setAviso] = useState(null);
-  const [rol, setRol] = useState(null);
-  const [whatsappSoloBot, setWhatsappSoloBot] = useState(false);
+  const [cortando, setCortando] = useState(false);
+  // El interruptor de los asesores se lee con cada actualización: "cargando" | "lista" | "error".
+  const [configuracion, setConfiguracion] = useState({ estado: "cargando", whatsappSoloBot: false });
   const finRef = useRef(null);
+  const textareaRef = useRef(null);
+  const vigente = useRef(true);
 
   const cargar = useCallback(async () => {
-    try {
-      const d = await obtenerConsulta(sesionId);
-      setDetalle(d);
+    const [detalleNuevo, config] = await Promise.allSettled([obtenerConsulta(sesionId), obtenerConfigChatWeb()]);
+    if (!vigente.current) return;
+    if (detalleNuevo.status === "fulfilled") {
+      setDetalle(detalleNuevo.value);
       setError(null);
-    } catch (e) {
-      setError(e.message);
+    } else {
+      setError(detalleNuevo.reason?.message);
     }
+    setConfiguracion(
+      config.status === "fulfilled"
+        ? { estado: "lista", whatsappSoloBot: config.value.whatsappSoloBot }
+        : (anterior) => ({ ...anterior, estado: anterior.estado === "lista" ? "lista" : "error" }),
+    );
   }, [sesionId]);
 
   useEffect(() => {
+    vigente.current = true;
     cargar();
     const id = setInterval(cargar, POLL_MS);
-    return () => clearInterval(id);
+    return () => {
+      vigente.current = false;
+      clearInterval(id);
+    };
   }, [cargar]);
-
-  // El rol y el interruptor de los asesores deciden si WhatsApp se ofrece; se leen una vez al abrir.
-  useEffect(() => {
-    obtenerMe().then((u) => setRol(u?.rol ?? null)).catch(() => {});
-    obtenerConfigChatWeb().then((c) => setWhatsappSoloBot(c.whatsappSoloBot)).catch(() => {});
-  }, []);
 
   // Baja al último mensaje cuando llegan nuevos.
   useEffect(() => {
     finRef.current?.scrollIntoView({ block: "nearest" });
   }, [detalle?.chat?.length]);
 
-  const opciones = opcionesDeCanal({ ventanaAbierta: Boolean(detalle?.ventanaAbierta), whatsappSoloBot, rol });
-  const canalUsado = canalEfectivo(canal, opciones);
+  const opciones = opcionesDeCanal({
+    ventanaAbierta: Boolean(detalle?.ventanaAbierta),
+    whatsappSoloBot: configuracion.whatsappSoloBot,
+    rol,
+    configuracion: configuracion.estado,
+  });
+  // Si WhatsApp se deshabilitó con la opción elegida (se cerró la ventana, se prendió el interruptor), pasa a Web y se avisa.
+  if (canal === "whatsapp" && !opciones.whatsapp.habilitado) {
+    setCanal("web");
+    setAviso(`${opciones.whatsapp.motivo}. Se cambió a Web.`);
+  }
 
   async function enviar(e) {
     e.preventDefault();
@@ -124,8 +140,9 @@ export function ChatConsulta({ sesionId }) {
     setEnviando(true);
     setAccionError(null);
     setAviso(null);
+    setAdvertencia(null);
     try {
-      const r = await enviarMensajePorCanal(sesionId, limpio, canalUsado);
+      const r = await enviarMensajePorCanal(sesionId, limpio, canal);
       setAdvertencia(r?.advertencia ?? null);
       setTexto("");
       await cargar();
@@ -133,17 +150,22 @@ export function ChatConsulta({ sesionId }) {
       setAccionError(err.message);
     } finally {
       setEnviando(false);
+      textareaRef.current?.focus();
     }
   }
 
   async function cortar() {
-    if (!window.confirm(CONFIRMAR_CORTE)) return;
+    if (cortando || !window.confirm(CONFIRMAR_CORTE)) return;
+    setCortando(true);
     setAccionError(null);
     try {
       await cortarChatWeb(sesionId);
       setAviso("Chat web cortado");
+      await cargar();
     } catch (err) {
       setAccionError(err.message);
+    } finally {
+      setCortando(false);
     }
   }
 
@@ -226,18 +248,19 @@ export function ChatConsulta({ sesionId }) {
       </div>
 
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <SelectorCanal canal={canalUsado} onCanal={setCanal} opciones={opciones} />
-        <Boton variante="secundario" tamano="sm" onClick={cortar}>
+        <SelectorCanal canal={canal} onCanal={setCanal} opciones={opciones} />
+        <Boton variante="secundario" tamano="sm" onClick={cortar} disabled={cortando} cargando={cortando}>
           <Unplug className="w-3.5 h-3.5" /> Cortar chat web
         </Boton>
       </div>
 
-      {advertencia && (
-        <p role="status" className="text-xs text-amber-600 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
-          {advertencia}
-        </p>
-      )}
-      {aviso && <p className="text-xs text-muted-foreground">{aviso}</p>}
+      {/* Regiones siempre montadas: los lectores de pantalla anuncian el texto cuando cambia */}
+      <div role="status">
+        {advertencia && (
+          <p className="text-xs text-amber-600 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">{advertencia}</p>
+        )}
+      </div>
+      <div role="status">{aviso && <p className="text-xs text-muted-foreground">{aviso}</p>}</div>
 
       {/* Composer: la web no depende de la ventana de 24 h; solo WhatsApp la necesita (y eso ya lo marca el selector) */}
       <form onSubmit={enviar} className="flex items-end gap-2">
@@ -252,7 +275,8 @@ export function ChatConsulta({ sesionId }) {
           }}
           rows={2}
           maxLength={MAX_TEXTO}
-          disabled={enviando}
+          ref={textareaRef}
+          readOnly={enviando}
           placeholder="Escribí tu respuesta… (Enter envía, Shift+Enter nueva línea)"
           className="flex-1 resize-none rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60"
         />
@@ -260,7 +284,7 @@ export function ChatConsulta({ sesionId }) {
           <Send className="w-4 h-4" /> Enviar
         </Boton>
       </form>
-      {accionError && <p className="text-xs text-destructive">{accionError}</p>}
+      {accionError && <p role="alert" className="text-xs text-destructive">{accionError}</p>}
     </div>
   );
 }

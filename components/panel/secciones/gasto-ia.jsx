@@ -86,9 +86,9 @@ function MensajesWhatsApp({ datos }) {
       </div>
       <p className="text-sm tabular-nums text-foreground">
         {contador.texto}
-        {contador.estimacion && <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">Estimación</span>}
+        {contador.estimacion && <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-xs uppercase tracking-wide text-muted-foreground">Estimación</span>}
       </p>
-      {datos.nota && <p className="text-[11px] text-muted-foreground">{datos.nota}</p>}
+      {datos.nota && <p className="text-xs text-muted-foreground">{datos.nota}</p>}
       <p className="text-xs text-muted-foreground">
         {pasado
           ? `Se pasaron los gratis: ${numero(datos.cobrados)} mensajes cobrados ≈ ${dolares(datos.costoEstimadoUsd)} (estimado).`

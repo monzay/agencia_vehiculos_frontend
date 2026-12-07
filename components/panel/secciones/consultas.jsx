@@ -142,7 +142,7 @@ function datosDelCliente(c) {
 
 // `onAvanzar(sesionId)`: abre el menú de operaciones. `onVerAvance(avance)`: lleva a
 // lo que nació de la consulta. Los dos llegan solo si es admin.
-export function SeccionConsultas({ busqueda, nuevoDesde = null, abrirId = null, onAvanzar, onVerAvance }) {
+export function SeccionConsultas({ busqueda, nuevoDesde = null, abrirId = null, rol, onAvanzar, onVerAvance }) {
   // Consulta "nueva": iniciada después de la última revisión del usuario (nuevoDesde).
   const esNueva = (c) => nuevoDesde && c.hora && new Date(c.hora) > new Date(nuevoDesde);
 
@@ -412,7 +412,7 @@ export function SeccionConsultas({ busqueda, nuevoDesde = null, abrirId = null, 
           </div>
         )}
       >
-        {consultaAbiertaId && <ChatConsulta key={consultaAbiertaId} sesionId={consultaAbiertaId} />}
+        {consultaAbiertaId && <ChatConsulta key={consultaAbiertaId} sesionId={consultaAbiertaId} rol={rol} />}
       </PanelLateral>
     </div>
   );

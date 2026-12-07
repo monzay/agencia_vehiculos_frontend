@@ -157,6 +157,8 @@ test("Se apaga por un problema", async ({ page }) => {
   const interruptor = await abrirInterruptorDelTunel(page);
   await expect(interruptor).toBeChecked();
 
+  // Apagar el túnel pide confirmación: se acepta (Playwright cancela los diálogos si nadie los atiende).
+  page.once("dialog", (dialogo) => dialogo.accept());
   const guardado = page.waitForResponse((r) => r.url().includes("/api/chat-web/config") && r.request().method() === "PUT");
   await interruptor.click();
   expect((await guardado).status()).toBe(200);

@@ -238,6 +238,7 @@ export function Panel({ consultaId = null }) {
                   busqueda={busqueda}
                   nuevoDesde={nuevoDesde.consultas}
                   abrirId={consultaId}
+                  rol={usuario?.rol}
                   onAvanzar={esAdmin ? setConsultaAAvanzar : undefined}
                   onVerAvance={esAdmin ? verAvance : undefined}
                 />

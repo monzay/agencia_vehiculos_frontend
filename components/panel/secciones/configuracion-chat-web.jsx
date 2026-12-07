@@ -1,55 +1,79 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageSquareShare } from "lucide-react";
 import { obtenerConfigChatWeb, cambiarConfigChatWeb } from "@/lib/api-chat-web";
 import { CabeceraTarjeta } from "./configuracion-ui";
 import { Card, CardContent } from "@/components/interfaz/tarjeta";
+import { Boton } from "@/components/interfaz/boton";
 import { Label } from "@/components/interfaz/etiqueta";
 import { Switch } from "@/components/interfaz/interruptor";
 import { Alert, AlertDescription } from "@/components/interfaz/alerta";
 
+const CONFIRMAR_PRENDER = "¿Prender el chat web? Las consultas nuevas por WhatsApp pasan a la web.";
+const CONFIRMAR_APAGAR = "¿Apagar el chat web? José vuelve a contestar todo por WhatsApp.";
+const TEXTO_SIN_TUNEL = "Falta configurar CHAT_WEB_SECRETO y CHAT_WEB_URL en el servidor";
+
 const fechaCorta = (iso) =>
   new Date(iso).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", dateStyle: "short", timeStyle: "short" });
 
-function Fila({ id, titulo, texto, checked, disabled, onCambio }) {
+function Fila({ id, titulo, texto, checked, disabled, ocupado, onCambio }) {
+  const idTexto = `${id}-descripcion`;
   return (
     <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-secondary/40 p-4">
       <div className="space-y-1 min-w-0">
         <Label htmlFor={id}>{titulo}</Label>
-        <p className="text-xs text-muted-foreground leading-relaxed">{texto}</p>
+        <p id={idTexto} className="text-xs text-muted-foreground leading-relaxed">{texto}</p>
       </div>
-      <Switch id={id} checked={checked} onCheckedChange={onCambio} disabled={disabled} />
+      <Switch id={id} checked={checked} disabled={disabled} aria-busy={ocupado} aria-describedby={idTexto} onCheckedChange={onCambio} />
     </div>
   );
 }
 
 // Los dos interruptores del chat web (solo admin). Cada cambio hace el PUT y vuelve a leer la configuración.
+// Mientras se guarda no se deshabilita nada (se perdería el foco): se ignoran los cambios y se marca `aria-busy`.
 export function TarjetaChatWeb() {
   const [config, setConfig] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
+  const [fallo, setFallo] = useState(false);
+  const vigente = useRef(true);
 
   const leer = useCallback(async () => {
     try {
-      setConfig(await obtenerConfigChatWeb());
+      const c = await obtenerConfigChatWeb();
+      if (!vigente.current) return;
+      setConfig(c);
+      setFallo(false);
     } catch (err) {
+      if (!vigente.current) return;
+      setFallo(true);
       setError(err.message || "No se pudo leer la configuración del chat web.");
     }
   }, []);
 
   // La primera lectura: el setState va dentro de la promesa, no en el cuerpo del efecto.
   useEffect(() => {
-    let vigente = true;
+    vigente.current = true;
     obtenerConfigChatWeb()
-      .then((c) => vigente && setConfig(c))
-      .catch((err) => vigente && setError(err.message || "No se pudo leer la configuración del chat web."));
+      .then((c) => vigente.current && setConfig(c))
+      .catch((err) => {
+        if (!vigente.current) return;
+        setFallo(true);
+        setError(err.message || "No se pudo leer la configuración del chat web.");
+      });
     return () => {
-      vigente = false;
+      vigente.current = false;
     };
   }, []);
 
+  async function reintentar() {
+    setError(null);
+    await leer();
+  }
+
   async function cambiar(cambios) {
+    if (guardando) return;
     setGuardando(true);
     setError(null);
     try {
@@ -62,10 +86,17 @@ export function TarjetaChatWeb() {
     }
   }
 
-  const tunelBloqueado = config ? !config.tunelDisponible && !config.chatWebActivo : true;
-  const textoTunel = config?.chatWebActivo
-    ? `Prendido${config.chatWebDesde ? `. Desde ${fechaCorta(config.chatWebDesde)}` : ""}: los clientes nuevos siguen la charla en el chat web. Al apagarlo, los chats ya abiertos siguen funcionando.`
-    : "Apagado: José contesta todo por WhatsApp.";
+  function cambiarTunel(valor) {
+    if (guardando || !window.confirm(valor ? CONFIRMAR_PRENDER : CONFIRMAR_APAGAR)) return;
+    cambiar({ chatWebActivo: valor });
+  }
+
+  const sinTunel = config ? !config.tunelDisponible && !config.chatWebActivo : false;
+  const textoTunel = sinTunel
+    ? TEXTO_SIN_TUNEL
+    : config?.chatWebActivo
+      ? `Prendido${config.chatWebDesde ? `. Desde ${fechaCorta(config.chatWebDesde)}` : ""}: los clientes nuevos siguen la charla en el chat web. Al apagarlo, los chats ya abiertos siguen funcionando.`
+      : "Apagado: José contesta todo por WhatsApp.";
 
   return (
     <Card>
@@ -78,22 +109,31 @@ export function TarjetaChatWeb() {
         <Fila
           id="cfg-chat-web"
           titulo="Chat web (túnel)"
-          texto={config && !config.tunelDisponible && !config.chatWebActivo ? "Falta configurar CHAT_WEB_SECRETO y CHAT_WEB_URL en el servidor" : textoTunel}
+          texto={textoTunel}
           checked={Boolean(config?.chatWebActivo)}
-          disabled={guardando || tunelBloqueado}
-          onCambio={(valor) => cambiar({ chatWebActivo: valor })}
+          disabled={!config || sinTunel}
+          ocupado={guardando}
+          onCambio={cambiarTunel}
         />
         <Fila
           id="cfg-whatsapp-solo-bot"
           titulo="Los asesores no mandan por WhatsApp"
           texto="Prendido: solo el admin puede responder por WhatsApp desde el panel; los asesores responden por la web. José y los avisos automáticos no cambian."
           checked={Boolean(config?.whatsappSoloBot)}
-          disabled={guardando || !config}
+          disabled={!config}
+          ocupado={guardando}
           onCambio={(valor) => cambiar({ whatsappSoloBot: valor })}
         />
         {error && (
           <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
+            <AlertDescription className="flex items-center justify-between gap-3">
+              <span>{error}</span>
+              {fallo && !config && (
+                <Boton type="button" variant="outline" size="sm" onClick={reintentar}>
+                  Reintentar
+                </Boton>
+              )}
+            </AlertDescription>
           </Alert>
         )}
       </CardContent>

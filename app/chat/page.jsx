@@ -6,6 +6,8 @@ import { Burbuja } from "@/components/chat/burbuja";
 import { Cabecera } from "@/components/chat/cabecera";
 import { baseDelBackend, crearClienteChat, crearLector, enviarConReintento, juntarMensajes, nuevoIdDeMensaje } from "@/lib/chat";
 
+const DISTANCIA_AL_FONDO_PX = 80;
+const MAX_PAGINAS_INICIALES = 20;
 const TEXTO_FOTO = "📷 Foto";
 const TEXTO_AUDIO = "🎤 Audio";
 
@@ -26,14 +28,30 @@ export default function PaginaDelChat() {
   const ultimoIdLeido = useRef(0);
   const mensajesLeidos = useRef([]);
   const lista = useRef(null);
+  const cercaDelFondo = useRef(true);
 
   const aplicar = useCallback((nuevos) => {
     const juntos = juntarMensajes(mensajesLeidos.current, nuevos);
+    if (juntos === mensajesLeidos.current) return;
     mensajesLeidos.current = juntos;
     ultimoIdLeido.current = ultimoId(juntos);
     setMensajes(juntos);
-    setLocales((previos) => sinReflejados(previos, juntos));
+    setLocales((previos) => {
+      const quedan = sinReflejados(previos, juntos);
+      return quedan.length === previos.length ? previos : quedan;
+    });
   }, []);
+
+  // Al aparecer la lista (pasar a la charla) baja al final una sola vez.
+  const fijarLista = useCallback((nodo) => {
+    lista.current = nodo;
+    if (nodo) nodo.scrollTop = nodo.scrollHeight;
+  }, []);
+
+  const alDesplazar = () => {
+    const { scrollHeight, scrollTop, clientHeight } = lista.current;
+    cercaDelFondo.current = scrollHeight - scrollTop - clientHeight < DISTANCIA_AL_FONDO_PX;
+  };
 
   useEffect(() => {
     let cancelado = false;
@@ -51,10 +69,11 @@ export default function PaginaDelChat() {
       }
       try {
         let hayMas = true;
-        while (hayMas && !cancelado) {
-          const lectura = await cliente.leer(ultimoIdLeido.current);
+        for (let pagina = 0; hayMas && !cancelado && pagina < MAX_PAGINAS_INICIALES; pagina += 1) {
+          const antes = ultimoIdLeido.current;
+          const lectura = await cliente.leer(antes);
           aplicar(lectura.mensajes);
-          hayMas = lectura.hayMas && lectura.mensajes.length > 0;
+          hayMas = lectura.hayMas && ultimoIdLeido.current > antes;
         }
         if (cancelado) return;
         setPantalla("charla");
@@ -71,7 +90,9 @@ export default function PaginaDelChat() {
   }, [cliente, aplicar]);
 
   useEffect(() => {
-    if (lista.current) lista.current.scrollTop = lista.current.scrollHeight;
+    if (!lista.current) return;
+    const ultimoEsPropio = locales.length > 0 || mensajes.at(-1)?.autor === "cliente";
+    if (cercaDelFondo.current || ultimoEsPropio) lista.current.scrollTop = lista.current.scrollHeight;
   }, [mensajes, locales]);
 
   const marcar = (id, cambios) => setLocales((previos) => previos.map((local) => (local.id === id ? { ...local, ...cambios } : local)));
@@ -116,8 +137,8 @@ export default function PaginaDelChat() {
   return (
     <>
       <Cabecera />
-      <main ref={lista} className="flex-1 overflow-y-auto px-3 py-3">
-        <ul className="flex flex-col gap-1.5">
+      <main ref={fijarLista} onScroll={alDesplazar} className="flex-1 overflow-y-auto px-3 py-3">
+        <ul role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación" tabIndex={0} className="flex flex-col gap-1.5">
           {mensajes.map((mensaje) => (
             <Burbuja key={mensaje.id} mensaje={mensaje} />
           ))}

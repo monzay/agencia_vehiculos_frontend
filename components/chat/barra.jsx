@@ -6,6 +6,8 @@ import { MAX_BYTES_ARCHIVO, MAX_FOTOS, MAX_SEGUNDOS_AUDIO, TIPOS_DE_AUDIO, TIPOS
 const TIPO_DE_GRABACION = "audio/webm";
 const botonRedondo = "flex size-10 shrink-0 items-center justify-center rounded-full text-white/80 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6fd3a0] disabled:opacity-40";
 
+const cortarPistas = (flujo) => flujo.getTracks().forEach((pista) => pista.stop());
+
 const formatoTiempo = (segundos) => `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
 
 /** Barra de abajo: texto, foto y micrófono. `alEnviar` recibe `{ texto }`, `{ imagenes }` o `{ audio }`. */
@@ -15,9 +17,19 @@ export function Barra({ alEnviar }) {
   const [grabando, setGrabando] = useState(false);
   const [segundos, setSegundos] = useState(0);
   const selectorDeFotos = useRef(null);
+  const [esperandoPermiso, setEsperandoPermiso] = useState(false);
   const grabacion = useRef(null);
+  const pidiendoPermiso = useRef(false);
+  const montado = useRef(true);
+  const campoDeTexto = useRef(null);
 
-  useEffect(() => () => grabacion.current?.cancelar(), []);
+  useEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+      grabacion.current?.cancelar();
+    };
+  }, []);
 
   function enviarTexto(evento) {
     evento.preventDefault();
@@ -26,6 +38,7 @@ export function Barra({ alEnviar }) {
     setTexto("");
     setAviso("");
     alEnviar({ texto: limpio });
+    campoDeTexto.current?.focus();
   }
 
   async function elegirFotos(evento) {
@@ -46,26 +59,45 @@ export function Barra({ alEnviar }) {
       setAviso("Tu navegador no permite grabar audio. Podés escribir o mandar una foto.");
       return;
     }
+    if (pidiendoPermiso.current) return;
+    pidiendoPermiso.current = true;
+    setEsperandoPermiso(true);
     let flujo;
     try {
       flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setAviso("Para mandar audios hay que permitir el micrófono. Podés seguir escribiendo.");
       return;
+    } finally {
+      pidiendoPermiso.current = false;
+      if (montado.current) setEsperandoPermiso(false);
     }
-    const grabador = new MediaRecorder(flujo, MediaRecorder.isTypeSupported?.(TIPO_DE_GRABACION) ? { mimeType: TIPO_DE_GRABACION } : undefined);
+    if (!montado.current) {
+      cortarPistas(flujo);
+      return;
+    }
     const trozos = [];
     let descartar = false;
-    let cuenta = 0;
-    const reloj = setInterval(() => {
-      cuenta += 1;
-      setSegundos(cuenta);
-      if (cuenta >= MAX_SEGUNDOS_AUDIO) grabador.stop();
+    let reloj = null;
+    let grabador;
+    try {
+      grabador = new MediaRecorder(flujo, MediaRecorder.isTypeSupported?.(TIPO_DE_GRABACION) ? { mimeType: TIPO_DE_GRABACION } : undefined);
+      grabador.start();
+    } catch {
+      cortarPistas(flujo);
+      setAviso("No pudimos grabar el audio. Podés escribir o mandar una foto.");
+      return;
+    }
+    const inicio = Date.now();
+    reloj = setInterval(() => {
+      const transcurridos = Math.floor((Date.now() - inicio) / 1000);
+      setSegundos(Math.min(transcurridos, MAX_SEGUNDOS_AUDIO));
+      if (transcurridos >= MAX_SEGUNDOS_AUDIO && grabador.state !== "inactive") grabador.stop();
     }, 1000);
     grabador.ondataavailable = (evento) => trozos.push(evento.data);
     grabador.onstop = async () => {
       clearInterval(reloj);
-      flujo.getTracks().forEach((pista) => pista.stop());
+      cortarPistas(flujo);
       grabacion.current = null;
       setGrabando(false);
       setSegundos(0);
@@ -81,13 +113,14 @@ export function Barra({ alEnviar }) {
       }
     };
     grabacion.current = {
-      detener: () => grabador.stop(),
+      detener: () => {
+        if (grabador.state !== "inactive") grabador.stop();
+      },
       cancelar: () => {
         descartar = true;
         if (grabador.state !== "inactive") grabador.stop();
       },
     };
-    grabador.start();
     setAviso("");
     setGrabando(true);
   }
@@ -98,9 +131,12 @@ export function Barra({ alEnviar }) {
         <button type="button" aria-label="Cancelar grabación" onClick={() => grabacion.current?.cancelar()} className={botonRedondo}>
           ✕
         </button>
-        <p role="status" className="flex-1 text-sm">
-          <span aria-hidden="true" className="mr-2 inline-block size-2 animate-pulse rounded-full bg-red-500" />
-          Grabando {formatoTiempo(segundos)}
+        <p className="flex-1 text-sm">
+          <span role="status" className="sr-only">Grabando</span>
+          <span aria-hidden="true">
+            <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-red-500" />
+            Grabando {formatoTiempo(segundos)}
+          </span>
         </p>
         <button type="button" aria-label="Detener y enviar audio" onClick={() => grabacion.current?.detener()} className="flex size-10 items-center justify-center rounded-full bg-[#1d5a3c] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6fd3a0]">
           ➤
@@ -120,6 +156,7 @@ export function Barra({ alEnviar }) {
       <form onSubmit={enviarTexto} className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 items-center rounded-full bg-[#2c2c2e] pl-4 pr-1">
           <input
+            ref={campoDeTexto}
             type="text"
             value={texto}
             onChange={(evento) => setTexto(evento.target.value)}
@@ -127,7 +164,7 @@ export function Barra({ alEnviar }) {
             placeholder="Escribí un mensaje"
             aria-label="Mensaje"
             autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent py-2.5 text-[15px] text-white placeholder:text-white/40 focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-white placeholder:text-white/40 focus:outline-none"
           />
           <button type="button" aria-label="Enviar foto" onClick={() => selectorDeFotos.current?.click()} className={botonRedondo}>
             📷
@@ -139,7 +176,7 @@ export function Barra({ alEnviar }) {
             ➤
           </button>
         ) : (
-          <button type="button" aria-label="Grabar audio" onClick={empezarAGrabar} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#1d5a3c] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6fd3a0]">
+          <button type="button" aria-label="Grabar audio" onClick={empezarAGrabar} disabled={esperandoPermiso} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#1d5a3c] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6fd3a0]">
             🎤
           </button>
         )}

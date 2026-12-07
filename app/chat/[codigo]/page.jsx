@@ -34,7 +34,7 @@ export default function PaginaEntrarAlChat() {
   return (
     <main className="flex flex-1 items-center justify-center p-6 text-center">
       <p role="status" className="max-w-xs text-white/80">
-        {textos[estado]}
+        {textos[estado] ?? textos.error}
       </p>
     </main>
   );

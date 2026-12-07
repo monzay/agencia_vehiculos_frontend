@@ -4,5 +4,5 @@ export const metadata = {
 };
 
 export default function DisenoDelChat({ children }) {
-  return <div className="flex h-dvh flex-col bg-[#0b0b0c] text-white">{children}</div>;
+  return <div className="flex h-screen h-dvh flex-col bg-[#0b0b0c] text-white">{children}</div>;
 }

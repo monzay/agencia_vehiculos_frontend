@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { EnlaceVencido } from "@/components/chat/enlace-vencido";
+import { VerificarNumeros } from "@/components/chat/verificar-numeros";
 import { baseDelBackend, crearClienteChat } from "@/lib/chat";
 
 // La entrada es un efecto del navegador: cargar la URL desde el servidor (o una vista previa) no reclama el enlace.
@@ -25,10 +27,11 @@ export default function PaginaEntrarAlChat() {
     };
   }, [codigo, router]);
 
+  if (estado === "vencido") return <EnlaceVencido />;
+  if (estado === "verificar") return <VerificarNumeros codigo={codigo} alVencer={() => setEstado("vencido")} />;
+
   const textos = {
     entrando: "Abriendo el chat…",
-    verificar: "Para seguir, confirmá los últimos 4 números de tu teléfono.",
-    vencido: "Este enlace venció. Escribinos por WhatsApp y te mandamos uno nuevo.",
     error: "No pudimos abrir el chat. Probá de nuevo en un rato.",
   };
   return (

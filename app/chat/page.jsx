@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Barra } from "@/components/chat/barra";
 import { Burbuja } from "@/components/chat/burbuja";
 import { Cabecera } from "@/components/chat/cabecera";
+import { EnlaceVencido } from "@/components/chat/enlace-vencido";
 import { baseDelBackend, crearClienteChat, crearLector, enviarConReintento, juntarMensajes, nuevoIdDeMensaje } from "@/lib/chat";
 
 const DISTANCIA_AL_FONDO_PX = 80;
@@ -123,11 +124,7 @@ export default function PaginaDelChat() {
     return <p role="status" className="flex flex-1 items-center justify-center text-white/70">Abriendo el chat…</p>;
   }
   if (pantalla === "vencido") {
-    return (
-      <main className="flex flex-1 items-center justify-center p-6 text-center">
-        <p role="status" className="max-w-xs text-white/80">Este enlace venció. Escribinos por WhatsApp y te mandamos uno nuevo.</p>
-      </main>
-    );
+    return <EnlaceVencido />;
   }
   if (pantalla === "error") {
     return (

@@ -2,6 +2,7 @@
 
 import { Bot, MessageCircle } from "lucide-react";
 import { combinadorClases as cn } from "@/lib/utilidades";
+import { textoDelContador } from "@/lib/panel-chat-web";
 
 const dolares = (n) =>
   `US$ ${Number(n ?? 0).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 3 })}`;
@@ -58,6 +59,7 @@ const numero = (n) => Number(n ?? 0).toLocaleString("es-AR");
 function MensajesWhatsApp({ datos }) {
   if (!datos) return null;
   const pasado = datos.cobrados > 0;
+  const contador = textoDelContador(datos);
   return (
     <div className="pt-3 border-t border-border space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -82,6 +84,11 @@ function MensajesWhatsApp({ datos }) {
           style={{ width: `${datos.porcentajeGratis}%` }}
         />
       </div>
+      <p className="text-sm tabular-nums text-foreground">
+        {contador.texto}
+        {contador.estimacion && <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">Estimación</span>}
+      </p>
+      {datos.nota && <p className="text-[11px] text-muted-foreground">{datos.nota}</p>}
       <p className="text-xs text-muted-foreground">
         {pasado
           ? `Se pasaron los gratis: ${numero(datos.cobrados)} mensajes cobrados ≈ ${dolares(datos.costoEstimadoUsd)} (estimado).`

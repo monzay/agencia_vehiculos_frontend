@@ -7,6 +7,7 @@ import { TarjetaUbicacion } from "./configuracion-ubicacion";
 import { TarjetaHorarios } from "./configuracion-horarios";
 import { TarjetaCondiciones } from "./configuracion-condiciones";
 import { TarjetaCredito } from "./configuracion-credito";
+import { TarjetaChatWeb } from "./configuracion-chat-web";
 import { GrupoConfig, CabeceraTarjeta } from "./configuracion-ui";
 import { Card, CardContent, CardFooter } from "@/components/interfaz/tarjeta";
 import { Boton } from "@/components/interfaz/boton";
@@ -202,6 +203,11 @@ export function SeccionConfiguracion({ usuario, onUsuario, config, onConfig, ubi
             )}
           </CardContent>
         </Card>
+      </GrupoConfig>
+
+      {/* Chat web */}
+      <GrupoConfig titulo="Chat web" descripcion="El túnel de WhatsApp al chat web y quién puede responder por WhatsApp.">
+        <TarjetaChatWeb />
       </GrupoConfig>
 
       {/* Verificación crediticia */}

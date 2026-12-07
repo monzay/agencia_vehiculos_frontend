@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Send, Bot, User, Headset, RotateCcw, AlertTriangle } from "lucide-react";
-import { obtenerConsulta, enviarMensajeConsulta, devolverABot } from "@/lib/api";
+import { Loader2, Send, Bot, User, Headset, RotateCcw, Unplug } from "lucide-react";
+import { obtenerConsulta, devolverABot, obtenerMe } from "@/lib/api";
+import { enviarMensajePorCanal, cortarChatWeb, obtenerConfigChatWeb } from "@/lib/api-chat-web";
+import { etiquetaDelMensaje, opcionesDeCanal } from "@/lib/panel-chat-web";
+import { SelectorCanal, canalEfectivo } from "./chat-canal";
 import { Boton } from "../ui/boton";
 import { fotosDelUsado } from "@/lib/fotos-usado";
 
@@ -34,6 +37,7 @@ function MiniaturaUsado({ url, n }) {
 // Cada cuánto se repregunta el chat mientras está abierto, para ver llegar al cliente en vivo.
 const POLL_MS = 4000;
 const MAX_TEXTO = 4096;
+const CONFIRMAR_CORTE = "¿Cortar el chat web de este cliente? El celular que lo tiene abierto deja de verlo y al escribir por WhatsApp recibe un enlace nuevo.";
 
 // Estilo de la burbuja según quién escribió: el cliente a la izquierda; el bot y el asesor a la
 // derecha (los dos "nuestros"), distinguidos por color e ícono.
@@ -59,7 +63,7 @@ function Burbuja({ m }) {
     <div className={`flex ${info.derecha ? "justify-end" : "justify-start"}`}>
       <div className={`max-w-[80%] rounded-2xl border px-3 py-2 ${info.clase}`}>
         <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground mb-0.5">
-          <Icono className="w-3 h-3" /> {info.etiqueta}
+          <Icono className="w-3 h-3" /> {etiquetaDelMensaje(m)}
         </span>
         <p className="text-sm text-foreground whitespace-pre-wrap break-words">{m.mensaje}</p>
         <span className="block text-[10px] text-muted-foreground mt-1 text-right">{hora(m.fecha)}</span>
@@ -76,6 +80,11 @@ export function ChatConsulta({ sesionId }) {
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [accionError, setAccionError] = useState(null);
+  const [canal, setCanal] = useState("web");
+  const [advertencia, setAdvertencia] = useState(null);
+  const [aviso, setAviso] = useState(null);
+  const [rol, setRol] = useState(null);
+  const [whatsappSoloBot, setWhatsappSoloBot] = useState(false);
   const finRef = useRef(null);
 
   const cargar = useCallback(async () => {
@@ -94,10 +103,19 @@ export function ChatConsulta({ sesionId }) {
     return () => clearInterval(id);
   }, [cargar]);
 
+  // El rol y el interruptor de los asesores deciden si WhatsApp se ofrece; se leen una vez al abrir.
+  useEffect(() => {
+    obtenerMe().then((u) => setRol(u?.rol ?? null)).catch(() => {});
+    obtenerConfigChatWeb().then((c) => setWhatsappSoloBot(c.whatsappSoloBot)).catch(() => {});
+  }, []);
+
   // Baja al último mensaje cuando llegan nuevos.
   useEffect(() => {
     finRef.current?.scrollIntoView({ block: "nearest" });
   }, [detalle?.chat?.length]);
+
+  const opciones = opcionesDeCanal({ ventanaAbierta: Boolean(detalle?.ventanaAbierta), whatsappSoloBot, rol });
+  const canalUsado = canalEfectivo(canal, opciones);
 
   async function enviar(e) {
     e.preventDefault();
@@ -105,14 +123,27 @@ export function ChatConsulta({ sesionId }) {
     if (!limpio || enviando) return;
     setEnviando(true);
     setAccionError(null);
+    setAviso(null);
     try {
-      await enviarMensajeConsulta(sesionId, limpio);
+      const r = await enviarMensajePorCanal(sesionId, limpio, canalUsado);
+      setAdvertencia(r?.advertencia ?? null);
       setTexto("");
       await cargar();
     } catch (err) {
       setAccionError(err.message);
     } finally {
       setEnviando(false);
+    }
+  }
+
+  async function cortar() {
+    if (!window.confirm(CONFIRMAR_CORTE)) return;
+    setAccionError(null);
+    try {
+      await cortarChatWeb(sesionId);
+      setAviso("Chat web cortado");
+    } catch (err) {
+      setAccionError(err.message);
     }
   }
 
@@ -136,7 +167,7 @@ export function ChatConsulta({ sesionId }) {
     );
   }
 
-  const { chat = [], respuestas = [], botPausado, ventanaAbierta } = detalle;
+  const { chat = [], respuestas = [], botPausado } = detalle;
   const fotosUsado = fotosDelUsado(detalle);
 
   return (
@@ -194,15 +225,21 @@ export function ChatConsulta({ sesionId }) {
         )}
       </div>
 
-      {/* Aviso de la ventana de 24 h de WhatsApp */}
-      {!ventanaAbierta && (
-        <p className="flex items-start gap-1.5 text-xs text-amber-600 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
-          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
-          La ventana de 24 h de WhatsApp está cerrada: no se puede escribir hasta que el cliente vuelva a mandar un mensaje.
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <SelectorCanal canal={canalUsado} onCanal={setCanal} opciones={opciones} />
+        <Boton variante="secundario" tamano="sm" onClick={cortar}>
+          <Unplug className="w-3.5 h-3.5" /> Cortar chat web
+        </Boton>
+      </div>
+
+      {advertencia && (
+        <p role="status" className="text-xs text-amber-600 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
+          {advertencia}
         </p>
       )}
+      {aviso && <p className="text-xs text-muted-foreground">{aviso}</p>}
 
-      {/* Composer */}
+      {/* Composer: la web no depende de la ventana de 24 h; solo WhatsApp la necesita (y eso ya lo marca el selector) */}
       <form onSubmit={enviar} className="flex items-end gap-2">
         <textarea
           value={texto}
@@ -215,11 +252,11 @@ export function ChatConsulta({ sesionId }) {
           }}
           rows={2}
           maxLength={MAX_TEXTO}
-          disabled={!ventanaAbierta || enviando}
-          placeholder={ventanaAbierta ? "Escribí tu respuesta… (Enter envía, Shift+Enter nueva línea)" : "Ventana cerrada"}
+          disabled={enviando}
+          placeholder="Escribí tu respuesta… (Enter envía, Shift+Enter nueva línea)"
           className="flex-1 resize-none rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60"
         />
-        <Boton type="submit" disabled={!ventanaAbierta || !texto.trim()} cargando={enviando}>
+        <Boton type="submit" disabled={!texto.trim()} cargando={enviando}>
           <Send className="w-4 h-4" /> Enviar
         </Boton>
       </form>

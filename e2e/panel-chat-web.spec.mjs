@@ -65,7 +65,7 @@ test("Charla mezclada", async ({ page }) => {
 
   await expect(etiqueta(page, "Cliente · WhatsApp")).toBeVisible();
   await expect(etiqueta(page, "José · Web")).toBeVisible();
-  await expect(page.getByText(/^Asesor · Martín.* · Web$/)).toBeVisible();
+  await expect(page.getByText(/Asesor · Martín.+ · Web/)).toBeVisible();
 });
 
 test("Mensajes de antes del cambio", async ({ page }) => {
@@ -79,7 +79,7 @@ test("Mensajes de antes del cambio", async ({ page }) => {
   await expect(page.getByText("Respuesta del mes pasado")).toBeVisible();
   await expect(etiqueta(page, "Cliente · WhatsApp")).toHaveCount(1);
   await expect(etiqueta(page, "José · WhatsApp")).toHaveCount(2);
-  await expect(page.getByText(/· Web$/)).toHaveCount(0);
+  await expect(page.getByText(/· Web/)).toHaveCount(0);
 });
 
 test("Asesor con el interruptor prendido", async ({ page }) => {

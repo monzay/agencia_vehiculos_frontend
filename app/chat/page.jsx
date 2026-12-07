@@ -29,6 +29,7 @@ export default function PaginaDelChat() {
   const mensajesLeidos = useRef([]);
   const lista = useRef(null);
   const cercaDelFondo = useRef(true);
+  const cantidadAnteriorDeLocales = useRef(0);
 
   const aplicar = useCallback((nuevos) => {
     const juntos = juntarMensajes(mensajesLeidos.current, nuevos);
@@ -91,8 +92,9 @@ export default function PaginaDelChat() {
 
   useEffect(() => {
     if (!lista.current) return;
-    const ultimoEsPropio = locales.length > 0 || mensajes.at(-1)?.autor === "cliente";
-    if (cercaDelFondo.current || ultimoEsPropio) lista.current.scrollTop = lista.current.scrollHeight;
+    const acabaDeEnviar = locales.length > cantidadAnteriorDeLocales.current;
+    cantidadAnteriorDeLocales.current = locales.length;
+    if (cercaDelFondo.current || acabaDeEnviar) lista.current.scrollTop = lista.current.scrollHeight;
   }, [mensajes, locales]);
 
   const marcar = (id, cambios) => setLocales((previos) => previos.map((local) => (local.id === id ? { ...local, ...cambios } : local)));

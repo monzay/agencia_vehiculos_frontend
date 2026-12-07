@@ -66,7 +66,7 @@ export function Barra({ alEnviar }) {
     try {
       flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      setAviso("Para mandar audios hay que permitir el micrófono. Podés seguir escribiendo.");
+      if (montado.current) setAviso("Para mandar audios hay que permitir el micrófono. Podés seguir escribiendo.");
       return;
     } finally {
       pidiendoPermiso.current = false;

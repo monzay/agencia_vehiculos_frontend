@@ -27,7 +27,7 @@ test.afterAll(async () => {
 
 const campoDeNumeros = (page) => page.getByLabel("Últimos 4 números del teléfono");
 const botonConfirmar = (page) => page.getByRole("button", { name: "Confirmar" });
-const textoVencido = (page) => page.getByText(TEXTO_VENCIDO);
+const textoVencido = (page) => page.getByText(TEXTO_VENCIDO, { exact: true });
 const accesosVigentes = (clienteId) => datos.prisma.chat_web_accesos.count({ where: { cliente_id: clienteId, deleted_at: null } });
 
 /** Escribe 4 números, confirma y espera la respuesta del backend. */
@@ -123,7 +123,9 @@ test("Acceso dado de baja", async ({ page }) => {
   const cliente = await datos.crearCliente();
   await abrirChatConEnlaceNuevo(page, cliente.id);
 
+  const lectura401 = page.waitForResponse((r) => r.url().includes("/api/chat/mensajes") && r.request().method() === "GET" && r.status() === 401, { timeout: ESPERA_401_MS });
   await datos.prisma.chat_web_accesos.updateMany({ where: { cliente_id: cliente.id, deleted_at: null }, data: { deleted_at: new Date(), updated_at: new Date() } });
+  await lectura401;
 
   await expect(textoVencido(page)).toBeVisible({ timeout: ESPERA_401_MS });
 });

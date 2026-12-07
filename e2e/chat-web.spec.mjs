@@ -1,0 +1,205 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test, expect } from "@playwright/test";
+import { levantarAnthropicFalso } from "./apoyo/anthropic-falso.mjs";
+
+// El chat web de punta a punta contra el stack local: front en :3000, backend en :4000 arrancado con
+// ANTHROPIC_BASE_URL=http://127.0.0.1:4599 (la IA simulada que levanta este archivo) y CHAT_WEB_SECRETO.
+// Crea su propio cliente con teléfono inventado y al terminar borra solo lo que creó.
+
+const BACKEND = new URL("../../backend/", import.meta.url);
+const CAPTURA = fileURLToPath(new URL("openspec/changes/chat-web-whatsapp/capturas/chat-web.png", BACKEND));
+const SELLO_N = Number(String(Date.now()).slice(-6));
+const SELLO = `E2E-CHAT-${SELLO_N}`;
+const TELEFONO = String(3880000000 + SELLO_N);
+const DIAS_30_MS = 30 * 24 * 60 * 60 * 1000;
+const BLOB_PUBLICO = /^https:\/\/[^/]+\.public\.blob\.vercel-storage\.com\//;
+const PNG_CHICO = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+const TEXTO_CLIENTE = "Hola, quiero info de la camioneta";
+const TEXTO_JOSE = "¡Hola! Soy José, de Ortega Automotores 👋 ¿Qué te gustaría saber?";
+
+let prisma;
+let anthropicFalso;
+let crearCodigo;
+let clienteId;
+
+test.use({ viewport: { width: 390, height: 844 } });
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async () => {
+  process.loadEnvFile(new URL(".env", BACKEND));
+  if (new URL(process.env.DATABASE_URL).hostname !== "localhost") {
+    throw new Error("Esta prueba solo corre contra la base local");
+  }
+  ({ prisma } = await import(new URL("src/lib/prisma.js", BACKEND).href));
+  ({ crearCodigo } = await import(new URL("src/modulos/chat-web/dominio/enlace.js", BACKEND).href));
+  anthropicFalso = await levantarAnthropicFalso({ puerto: 4599 });
+
+  const ahora = new Date();
+  const cliente = await prisma.clientes.create({ data: { nombre: SELLO, telefono: TELEFONO, canal: "whatsapp" } });
+  clienteId = cliente.id;
+  await prisma.cliente_canales.create({ data: { cliente_id: clienteId, canal: "whatsapp", identificador: `54${TELEFONO}` } });
+  await prisma.chat_estado.create({ data: { cliente_id: clienteId, sesion_inicio: ahora } });
+  await prisma.historial_mensajes.create({ data: { cliente_id: clienteId, direccion: "entrante", mensaje: TEXTO_CLIENTE, canal: "whatsapp" } });
+  await prisma.historial_mensajes.create({
+    data: { cliente_id: clienteId, direccion: "saliente", mensaje: TEXTO_JOSE, paso_nodo: "agente_ia", canal: "whatsapp" },
+  });
+});
+
+test.afterAll(async () => {
+  try {
+    if (prisma && clienteId) {
+      await prisma.ia_consumos.deleteMany({ where: { cliente_id: clienteId } });
+      await prisma.historial_mensajes.deleteMany({ where: { cliente_id: clienteId } });
+      await prisma.chat_web_accesos.deleteMany({ where: { cliente_id: clienteId } });
+      await prisma.cliente_canales.deleteMany({ where: { cliente_id: clienteId } });
+      await prisma.chat_estado.deleteMany({ where: { cliente_id: clienteId } });
+      await prisma.clientes.deleteMany({ where: { id: clienteId } });
+    }
+  } finally {
+    await prisma?.$disconnect();
+    await anthropicFalso?.cerrar();
+  }
+});
+
+/** Un enlace nuevo sin abrir para el cliente de la prueba. */
+async function crearAcceso() {
+  const { codigo, hash } = crearCodigo();
+  await prisma.chat_web_accesos.create({ data: { cliente_id: clienteId, token_hash: hash, vence_at: new Date(Date.now() + DIAS_30_MS) } });
+  return codigo;
+}
+
+/** Abre el chat como lo haría el celular del cliente: entra con un enlace nuevo y queda en /chat. */
+async function abrirChat(page) {
+  await page.route(/^https:\/\/[^/]+\.public\.blob\.vercel-storage\.com\//, (ruta) => ruta.fulfill({ status: 200, contentType: "image/png", body: PNG_CHICO }));
+  const codigo = await crearAcceso();
+  await page.goto(`/chat/${codigo}`);
+  await page.waitForURL(/\/chat$/);
+  await expect(page.getByText(TEXTO_JOSE)).toBeVisible();
+  return codigo;
+}
+
+function escribirYEnviar(page, texto) {
+  const respuesta = page.waitForResponse((r) => r.url().includes("/api/chat/mensajes") && r.request().method() === "POST", { timeout: 30_000 });
+  return page.getByPlaceholder("Escribí un mensaje").fill(texto).then(async () => {
+    await page.getByRole("button", { name: "Enviar mensaje" }).click();
+    return respuesta;
+  });
+}
+
+const ultimoIdDelHistorial = async () => {
+  const fila = await prisma.historial_mensajes.findFirst({ where: { cliente_id: clienteId }, orderBy: { id: "desc" }, select: { id: true } });
+  return fila?.id ?? 0n;
+};
+
+test("El cliente toca el botón", async ({ page }) => {
+  const codigo = await crearAcceso();
+  await page.route(/^https:\/\/[^/]+\.public\.blob\.vercel-storage\.com\//, (ruta) => ruta.fulfill({ status: 200, contentType: "image/png", body: PNG_CHICO }));
+
+  await page.goto(`/chat/${codigo}`);
+
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByText(TEXTO_CLIENTE)).toBeVisible();
+  await expect(page.getByText(TEXTO_JOSE)).toBeVisible();
+
+  await page.reload();
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByText(TEXTO_CLIENTE)).toBeVisible();
+  await expect(page.getByText(TEXTO_JOSE)).toBeVisible();
+
+  mkdirSync(dirname(CAPTURA), { recursive: true });
+  await page.screenshot({ path: CAPTURA });
+});
+
+test("Pregunta por la financiación", async ({ page }) => {
+  await abrirChat(page);
+  const antes = await ultimoIdDelHistorial();
+  const pedidosAntes = anthropicFalso.pedidos.length;
+
+  await escribirYEnviar(page, "¿en cuántas cuotas?");
+
+  await expect(page.getByText(/planes en 12, 18 y 24 cuotas/)).toBeVisible({ timeout: 20_000 });
+  const pedidosNuevos = anthropicFalso.pedidos.slice(pedidosAntes);
+  expect(pedidosNuevos.some((p) => p.metodo === "POST" && p.ruta === "/v1/messages")).toBe(true);
+  const porWhatsapp = await prisma.historial_mensajes.count({
+    where: { cliente_id: clienteId, id: { gt: antes }, direccion: "saliente", canal: "whatsapp" },
+  });
+  expect(porWhatsapp).toBe(0);
+});
+
+test("José manda las fotos de la ref 13", async ({ page }) => {
+  // El nombre es el del escenario; la ref real es la del primer auto disponible con fotos del Blob público
+  // (hoy en la base local es la ref 1), porque la ref 13 puede no existir en esta base.
+  const { fotosPublicas, whereDisponible } = await import(new URL("src/agente/auto-publico.js", BACKEND).href);
+  const autos = await prisma.autos.findMany({ where: whereDisponible(), orderBy: { id: "asc" }, select: { ref: true, fotos_json: true } });
+  const auto = autos.find((a) => fotosPublicas(a, "").some((url) => BLOB_PUBLICO.test(url)));
+  if (!auto) throw new Error("No hay ningún auto disponible con fotos del Blob público en la base local");
+
+  await prisma.historial_mensajes.create({
+    data: { cliente_id: clienteId, direccion: "saliente", mensaje: "Te paso las fotos 📸", paso_nodo: "agente_ia", fotos_ref: auto.ref, canal: "web" },
+  });
+  await abrirChat(page);
+
+  await expect(page.getByText("Te paso las fotos 📸")).toBeVisible();
+  await expect(page.locator('img[alt="Foto del auto"]').first()).toBeVisible();
+  await expect(page.locator(`a[href="/catalogo/${auto.ref}"]`)).toBeVisible();
+  await expect(page.getByText("Ver todas las fotos")).toHaveCount(0);
+});
+
+test("El cliente mandó la foto de su usado", async ({ page }) => {
+  await abrirChat(page);
+  const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]), Buffer.alloc(64, 1), Buffer.from([0xff, 0xd9])]);
+  const respuesta = page.waitForResponse((r) => r.url().includes("/api/chat/mensajes") && r.request().method() === "POST", { timeout: 30_000 });
+
+  await page.locator('input[type="file"]').setInputFiles({ name: "e2e-foto-usado.jpg", mimeType: "image/jpeg", buffer: jpg });
+  expect((await respuesta).status()).toBeLessThan(300);
+
+  await page.reload();
+  await expect(page.getByText("📷 Foto", { exact: true }).first()).toBeVisible();
+  await expect(page.locator('img[src^="data:"], img[src^="blob:"], img[src*="e2e-foto-usado"]')).toHaveCount(0);
+});
+
+test("Llega un mensaje del asesor", async ({ page }) => {
+  await abrirChat(page);
+
+  await prisma.historial_mensajes.create({
+    data: { cliente_id: clienteId, direccion: "saliente", mensaje: "Te escribo yo para coordinar la visita", paso_nodo: "humano", canal: "web" },
+  });
+
+  await expect(page.getByText("Te escribo yo para coordinar la visita")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("Asesor de Ortega Automotores").first()).toBeVisible();
+});
+
+test("Un mensaje con HTML", async ({ page }) => {
+  const dialogos = [];
+  page.on("dialog", (dialogo) => {
+    dialogos.push(dialogo.message());
+    dialogo.dismiss();
+  });
+  await abrirChat(page);
+  const html = "<img src=x onerror=alert(1)>";
+
+  await escribirYEnviar(page, html);
+
+  await expect(page.getByText(html, { exact: true }).first()).toBeVisible();
+  await expect(page.locator('img[src="x"]')).toHaveCount(0);
+  expect(dialogos).toEqual([]);
+});
+
+test("Encabezados de /chat", async ({ page, request, baseURL }) => {
+  const respuesta = await request.get("/chat/abc");
+  const encabezados = respuesta.headers();
+  expect(encabezados["x-robots-tag"]).toContain("noindex");
+  expect(encabezados["referrer-policy"]).toBe("no-referrer");
+  expect(encabezados["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(encabezados["permissions-policy"]).toContain("microphone=(self)");
+
+  const scriptsAjenos = [];
+  const origenPropio = new URL(baseURL).origin;
+  page.on("request", (pedido) => {
+    if (pedido.resourceType() === "script" && new URL(pedido.url()).origin !== origenPropio) scriptsAjenos.push(pedido.url());
+  });
+  await abrirChat(page);
+  expect(scriptsAjenos).toEqual([]);
+});

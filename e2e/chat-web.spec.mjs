@@ -332,3 +332,28 @@ test("Consulta desde la ficha o la portada", async ({ page, request }) => {
   // la portada viva (`/`) usa components/inicio, cuyas tarjetas solo traen "Ver". Queda cubierta por los unitarios.
   expect(ventanas).toEqual([]);
 });
+
+test("La verificación de los 4 números descarta la consulta pendiente", async ({ browser }) => {
+  // Un celular sin credencial abre un enlace que ya se reclamó: ve los 4 números.
+  const { codigo, hash } = crearCodigo();
+  await prisma.chat_web_accesos.create({
+    data: { cliente_id: clienteId, token_hash: hash, vence_at: new Date(Date.now() + DIAS_30_MS), reclamado_at: new Date() },
+  });
+  const contexto = await browser.newContext({ baseURL: "http://localhost:3000" });
+  const pagina = await contexto.newPage();
+  await pagina.addInitScript(() => {
+    if (sessionStorage.getItem("sembrado")) return;
+    sessionStorage.setItem("sembrado", "1");
+    sessionStorage.setItem(
+      "chat-web-consulta-pendiente",
+      JSON.stringify({ texto: "Consulta que no debe mandarse", id: "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b", credencial: "x", hora: Date.now() })
+    );
+  });
+  try {
+    await pagina.goto(`/chat/${codigo}`);
+    await expect(pagina.getByText(/últimos 4/i).first()).toBeVisible({ timeout: 20_000 });
+    await expect.poll(() => pagina.evaluate(() => sessionStorage.getItem("chat-web-consulta-pendiente"))).toBeNull();
+  } finally {
+    await contexto.close();
+  }
+});

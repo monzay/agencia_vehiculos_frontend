@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { EnlaceVencido } from "@/components/chat/enlace-vencido";
 import { VerificarNumeros } from "@/components/chat/verificar-numeros";
 import { baseDelBackend, crearClienteChat } from "@/lib/chat";
+import { borrarPendiente } from "@/lib/consultar-desde-catalogo";
 
 // La entrada es un efecto del navegador: cargar la URL desde el servidor (o una vista previa) no reclama el enlace.
 export default function PaginaEntrarAlChat() {
@@ -26,6 +27,11 @@ export default function PaginaEntrarAlChat() {
       cancelado = true;
     };
   }, [codigo, router]);
+
+  // Con el enlace vencido o los 4 números a la vista, la consulta pendiente de "Consultar" se descarta.
+  useEffect(() => {
+    if (estado === "vencido" || estado === "verificar") borrarPendiente(sessionStorage);
+  }, [estado]);
 
   if (estado === "vencido") return <EnlaceVencido />;
   if (estado === "verificar") return <VerificarNumeros codigo={codigo} alVencer={() => setEstado("vencido")} />;

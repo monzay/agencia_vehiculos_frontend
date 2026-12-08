@@ -248,15 +248,23 @@ test("Encabezados de /chat", async ({ page, request, baseURL }) => {
 });
 
 // "Consultar" con el chat web abierto: usa un auto publicado que ya está en la base local (no crea autos).
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+
 async function autoPublicado(request) {
-  const respuesta = await request.get(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"}/api/vehiculos`);
-  const { data } = await respuesta.json();
+  const { data } = await (await request.get(`${API}/api/vehiculos`)).json();
   const auto = data.find((a) => a.ref && a.brand && a.model && a.year);
   if (!auto) throw new Error("No hay ningún auto publicado en la base local: haría falta publicar uno desde el panel (sin crear filas a mano)");
   return auto;
 }
 
-const textoDeConsulta = (auto) => `Estoy interesado en el ${auto.brand} ${auto.model} ${auto.year}. ¿Podrían darme más información? (REF #${auto.ref})`;
+/** El nombre que muestra la web: el de `ubicacion` y, si no hay, el de respaldo (igual que useNombreAgencia). */
+async function nombreDeLaAgencia(request) {
+  const { data } = await (await request.get(`${API}/api/ubicacion`)).json();
+  return data?.nombre?.trim() || "ORTEGA AUTOMOTORES";
+}
+
+const saludoDeConsulta = (agencia) => `Hola ${agencia}! Estoy interesado en el `;
+const textoDeConsulta = (auto, agencia) => `${saludoDeConsulta(agencia)}${auto.brand} ${auto.model} ${auto.year}. ¿Podrían darme más información? (REF #${auto.ref})`;
 
 /** Cuenta ventanas nuevas que abre la pestaña (window.open) mientras dura la prueba. */
 function contarVentanasNuevas(page) {
@@ -266,15 +274,15 @@ function contarVentanasNuevas(page) {
   return ventanas;
 }
 
-/** Entrantes web de la prueba con ese texto, desde un punto del historial. */
+/** Entrantes web de la prueba con exactamente ese texto, desde un punto del historial. */
 const entrantesWeb = (desde, texto) =>
   prisma.historial_mensajes.count({
-    where: { cliente_id: clienteId, id: { gt: desde }, direccion: "entrante", canal: "web", mensaje: { contains: texto } },
+    where: { cliente_id: clienteId, id: { gt: desde }, direccion: "entrante", canal: "web", mensaje: texto },
   });
 
 async function verificarEnvioUnico(page, desde, texto) {
   await expect(page).toHaveURL(/\/chat$/);
-  const burbuja = page.locator("li").filter({ hasText: "Vos:" }).filter({ hasText: texto });
+  const burbuja = page.locator("li").filter({ hasText: "Vos:" }).filter({ has: page.getByText(texto, { exact: true }) });
   await expect(burbuja).toHaveCount(1, { timeout: 20_000 });
   await expect.poll(() => entrantesWeb(desde, texto), { timeout: 20_000 }).toBe(1);
   // Un momento más: si hubiera un segundo envío, ya habría llegado.
@@ -284,7 +292,7 @@ async function verificarEnvioUnico(page, desde, texto) {
 
 test("Consulta un auto desde el catálogo que le pasó José", async ({ page, request }) => {
   const auto = await autoPublicado(request);
-  const texto = textoDeConsulta(auto);
+  const texto = textoDeConsulta(auto, await nombreDeLaAgencia(request));
   await abrirChat(page);
   const ventanas = contarVentanasNuevas(page);
   const desde = await ultimoIdDelHistorial();
@@ -297,11 +305,18 @@ test("Consulta un auto desde el catálogo que le pasó José", async ({ page, re
 
   await verificarEnvioUnico(page, desde, texto);
   expect(ventanas).toEqual([]);
+
+  // Recarga el chat: el pendiente ya se borró (o, si no, lleva el mismo id): sigue habiendo un solo entrante.
+  await page.reload();
+  await expect(page.getByText(texto, { exact: true })).toBeVisible();
+  await page.waitForTimeout(5000);
+  expect(await entrantesWeb(desde, texto)).toBe(1);
 });
 
 test("Consulta desde la ficha o la portada", async ({ page, request }) => {
   const auto = await autoPublicado(request);
-  const texto = textoDeConsulta(auto);
+  const agencia = await nombreDeLaAgencia(request);
+  const texto = textoDeConsulta(auto, agencia);
   await abrirChat(page);
   const ventanas = contarVentanasNuevas(page);
 
@@ -314,9 +329,11 @@ test("Consulta desde la ficha o la portada", async ({ page, request }) => {
   // Portada: la tarjeta sigue con el href de WhatsApp (render del servidor) y al tocar va al chat.
   await page.goto("/");
   const enlace = page.locator('a[href^="https://wa.me/"]').filter({ hasText: "Consultar" }).first();
-  const href = await enlace.getAttribute("href");
-  expect(href).toContain("https://wa.me/");
-  const textoDeLaPortada = new URL(href).searchParams.get("text");
+  const textoDelHref = async () => new URL(await enlace.getAttribute("href")).searchParams.get("text");
+  // El nombre de la agencia llega con la carga de la ubicación: se espera a que el href lo traiga.
+  await expect.poll(async () => (await textoDelHref()).startsWith(saludoDeConsulta(agencia))).toBe(true);
+  const textoDeLaPortada = await textoDelHref();
+  expect(textoDeLaPortada).toMatch(/\(REF #\S+\)$/);
   const desdePortada = await ultimoIdDelHistorial();
   await enlace.click();
   await verificarEnvioUnico(page, desdePortada, textoDeLaPortada);

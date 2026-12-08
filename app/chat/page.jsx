@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Barra } from "@/components/chat/barra";
 import { Burbuja } from "@/components/chat/burbuja";
 import { Cabecera } from "@/components/chat/cabecera";
+import { Escribiendo } from "@/components/chat/escribiendo";
 import { SeparadorDelDia } from "@/components/chat/separador-del-dia";
 import { EnlaceVencido } from "@/components/chat/enlace-vencido";
-import { armarFilas } from "@/lib/chat-aspecto";
+import { armarFilas, mostrarEscribiendo, msHastaApagar } from "@/lib/chat-aspecto";
 import { baseDelBackend, crearClienteChat, crearLector, enviarConReintento, juntarMensajes, nuevoIdDeMensaje } from "@/lib/chat";
 
 const DISTANCIA_AL_FONDO_PX = 80;
+const MARGEN_DEL_TEMPORIZADOR_MS = 50;
 const MAX_PAGINAS_INICIALES = 20;
 const TEXTO_FOTO = "📷 Foto";
 const TEXTO_AUDIO = "🎤 Audio";
@@ -28,6 +30,8 @@ export default function PaginaDelChat() {
   const [pantalla, setPantalla] = useState("cargando");
   const [mensajes, setMensajes] = useState([]);
   const [locales, setLocales] = useState([]);
+  const [enviadoEn, setEnviadoEn] = useState(null);
+  const [instanteActual, setInstanteActual] = useState(0);
   const ultimoIdLeido = useRef(0);
   const mensajesLeidos = useRef([]);
   const lista = useRef(null);
@@ -93,16 +97,29 @@ export default function PaginaDelChat() {
     };
   }, [cliente, aplicar]);
 
+  const ultimo = [...mensajes, ...locales.map((local) => ({ autor: "cliente", estado: local.estado }))].at(-1);
+  const escribiendo = mostrarEscribiendo({ ultimo, enviadoEn, ahora: instanteActual });
+
+  // Hora del navegador (no la del servidor) del último envío de esta pestaña: al vencer, fuerza un render que apaga el "escribiendo…".
+  useEffect(() => {
+    if (enviadoEn === null) return undefined;
+    const temporizador = setTimeout(() => setInstanteActual(Date.now()), msHastaApagar({ enviadoEn, ahora: Date.now() }) + MARGEN_DEL_TEMPORIZADOR_MS);
+    return () => clearTimeout(temporizador);
+  }, [enviadoEn]);
+
   useEffect(() => {
     if (!lista.current) return;
     const acabaDeEnviar = locales.length > cantidadAnteriorDeLocales.current;
     cantidadAnteriorDeLocales.current = locales.length;
     if (cercaDelFondo.current || acabaDeEnviar) lista.current.scrollTop = lista.current.scrollHeight;
-  }, [mensajes, locales]);
+  }, [mensajes, locales, escribiendo]);
 
   const marcar = (id, cambios) => setLocales((previos) => previos.map((local) => (local.id === id ? { ...local, ...cambios } : local)));
 
   async function mandar(local) {
+    const instante = Date.now();
+    setEnviadoEn(instante);
+    setInstanteActual(instante);
     marcar(local.id, { estado: "enviando" });
     try {
       const respuesta = await enviarConReintento(cliente, local.mensaje);
@@ -148,7 +165,7 @@ export default function PaginaDelChat() {
   const filas = armarFilas([...mensajes, ...localesParaMostrar], ahora);
   return (
     <>
-      <Cabecera />
+      <Cabecera escribiendo={escribiendo} />
       <main ref={fijarLista} onScroll={alDesplazar} className="flex-1 overflow-y-auto px-3 py-3">
         <ul role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación" tabIndex={0} className="flex flex-col gap-0.5">
           {filas.map((fila) =>
@@ -159,6 +176,7 @@ export default function PaginaDelChat() {
             ),
           )}
         </ul>
+        {escribiendo && <Escribiendo />}
       </main>
       <Barra alEnviar={enviar} />
     </>

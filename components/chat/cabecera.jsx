@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, UserRound } from "lucide-react";
 
-export function Cabecera() {
+export function Cabecera({ escribiendo = false }) {
   return (
     <header className="flex items-center gap-2.5 border-b border-white/10 bg-[#0b0b0b]/85 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] text-white backdrop-blur">
       <Link
@@ -16,7 +16,7 @@ export function Cabecera() {
       </div>
       <div className="min-w-0">
         <h1 className="truncate text-[16px] font-semibold leading-tight">José · Ortega Automotores</h1>
-        <p className="text-xs leading-tight text-white/55">en línea</p>
+        <p className="text-xs leading-tight text-white/55">{escribiendo ? "escribiendo…" : "en línea"}</p>
       </div>
     </header>
   );

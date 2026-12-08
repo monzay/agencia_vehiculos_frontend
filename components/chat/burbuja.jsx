@@ -6,7 +6,8 @@ import { FotosDelAuto } from "./fotos-del-auto";
 
 /** Texto de José o del asesor: solo las direcciones del catálogo que arma `partesDelTexto` son enlaces. */
 function TextoConEnlaces({ texto }) {
-  const partes = partesDelTexto(texto, { hostDeLaPagina: window.location.host, sitio: process.env.NEXT_PUBLIC_SITE_URL });
+  const hostDeLaPagina = typeof window === "undefined" ? "" : window.location.host;
+  const partes = partesDelTexto(texto, { hostDeLaPagina, sitio: process.env.NEXT_PUBLIC_SITE_URL });
   return partes.map((parte, i) =>
     parte.tipo === "enlace" ? (
       <a key={i} href={parte.href} className="break-all text-[#53bdeb] underline">

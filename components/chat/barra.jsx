@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Camera, Mic, Plus, SendHorizontal, Trash2 } from "lucide-react";
 import { MAX_BYTES_ARCHIVO, MAX_FOTOS, MAX_SEGUNDOS_AUDIO, TIPOS_DE_AUDIO, TIPOS_DE_FOTO, archivoAEnvio } from "@/lib/chat";
 
 const TIPO_DE_GRABACION = "audio/webm";
-const botonRedondo = "flex size-10 shrink-0 items-center justify-center rounded-full text-white/80 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6fd3a0] disabled:opacity-40";
+const enfoque = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#21c063]";
+const botonRedondo = `flex size-10 shrink-0 items-center justify-center rounded-full text-white/80 hover:text-white disabled:opacity-40 ${enfoque}`;
+const botonVerde = `flex size-11 shrink-0 items-center justify-center rounded-full bg-[#21c063] text-[#0b0b0b] disabled:opacity-40 ${enfoque}`;
 
 const cortarPistas = (flujo) => flujo.getTracks().forEach((pista) => pista.stop());
 
@@ -127,9 +130,9 @@ export function Barra({ alEnviar }) {
 
   if (grabando) {
     return (
-      <div className="flex items-center gap-2 border-t border-white/10 bg-[#1c1c1e] px-3 py-2 text-white">
+      <div className="flex items-center gap-2 bg-[#0b0b0b] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 text-white">
         <button type="button" aria-label="Cancelar grabación" onClick={() => grabacion.current?.cancelar()} className={botonRedondo}>
-          ✕
+          <Trash2 aria-hidden="true" className="size-6" />
         </button>
         <p className="flex-1 text-sm">
           <span role="status" className="sr-only">Grabando</span>
@@ -138,23 +141,27 @@ export function Barra({ alEnviar }) {
             Grabando {formatoTiempo(segundos)}
           </span>
         </p>
-        <button type="button" aria-label="Detener y enviar audio" onClick={() => grabacion.current?.detener()} className="flex size-10 items-center justify-center rounded-full bg-[#1d5a3c] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6fd3a0]">
-          ➤
+        <button type="button" aria-label="Detener y enviar audio" onClick={() => grabacion.current?.detener()} className={botonVerde}>
+          <SendHorizontal aria-hidden="true" className="size-6" />
         </button>
       </div>
     );
   }
 
   const hayTexto = texto.trim().length > 0;
+  const abrirSelectorDeFotos = () => selectorDeFotos.current?.click();
   return (
-    <div className="border-t border-white/10 bg-[#1c1c1e] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
+    <div className="bg-[#0b0b0b] px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
       {aviso && (
         <p role="alert" className="mb-2 rounded-md bg-red-950/60 px-3 py-1.5 text-sm text-red-200">
           {aviso}
         </p>
       )}
-      <form onSubmit={enviarTexto} className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center rounded-full bg-[#2c2c2e] pl-4 pr-1">
+      <form onSubmit={enviarTexto} className="flex items-center gap-1">
+        <button type="button" aria-label="Adjuntar foto" onClick={abrirSelectorDeFotos} className={botonRedondo}>
+          <Plus aria-hidden="true" className="size-6" />
+        </button>
+        <div className="flex min-w-0 flex-1 items-center rounded-full bg-[#1f2121] pl-4 pr-1">
           <input
             ref={campoDeTexto}
             type="text"
@@ -166,18 +173,20 @@ export function Barra({ alEnviar }) {
             autoComplete="off"
             className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-white placeholder:text-white/40 focus:outline-none"
           />
-          <button type="button" aria-label="Enviar foto" onClick={() => selectorDeFotos.current?.click()} className={botonRedondo}>
-            📷
-          </button>
+          {!hayTexto && (
+            <button type="button" aria-label="Enviar foto" onClick={abrirSelectorDeFotos} className={botonRedondo}>
+              <Camera aria-hidden="true" className="size-6" />
+            </button>
+          )}
           <input ref={selectorDeFotos} type="file" accept={TIPOS_DE_FOTO.join(",")} multiple hidden onChange={elegirFotos} />
         </div>
         {hayTexto ? (
-          <button type="submit" aria-label="Enviar mensaje" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#1d5a3c] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6fd3a0]">
-            ➤
+          <button type="submit" aria-label="Enviar mensaje" className={botonVerde}>
+            <SendHorizontal aria-hidden="true" className="size-6" />
           </button>
         ) : (
-          <button type="button" aria-label="Grabar audio" onClick={empezarAGrabar} disabled={esperandoPermiso} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#1d5a3c] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6fd3a0]">
-            🎤
+          <button type="button" aria-label="Grabar audio" onClick={empezarAGrabar} disabled={esperandoPermiso} className={`${botonRedondo} text-[#21c063] hover:text-[#21c063]`}>
+            <Mic aria-hidden="true" className="size-6" />
           </button>
         )}
       </form>

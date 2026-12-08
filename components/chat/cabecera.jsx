@@ -1,12 +1,22 @@
+import Link from "next/link";
+import { ChevronLeft, UserRound } from "lucide-react";
+
 export function Cabecera() {
   return (
-    <header className="flex items-center gap-3 border-b border-white/10 bg-[#1c1c1e] px-4 py-3 text-white">
-      <div aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#2f6f4f] text-base font-semibold">
-        J
+    <header className="flex items-center gap-2.5 border-b border-white/10 bg-[#0b0b0b]/85 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] text-white backdrop-blur">
+      <Link
+        href="/catalogo"
+        aria-label="Volver al catálogo"
+        className="flex h-10 w-12 shrink-0 items-center justify-center rounded-full bg-[#1f2121] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#21c063]"
+      >
+        <ChevronLeft aria-hidden="true" className="size-6" />
+      </Link>
+      <div aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#6a7175] text-white">
+        <UserRound className="size-5" />
       </div>
       <div className="min-w-0">
-        <h1 className="truncate text-[15px] font-semibold leading-tight">José · Ortega Automotores</h1>
-        <p className="text-xs text-white/60">Asistente de ventas</p>
+        <h1 className="truncate text-[16px] font-semibold leading-tight">José · Ortega Automotores</h1>
+        <p className="text-xs leading-tight text-white/55">en línea</p>
       </div>
     </header>
   );

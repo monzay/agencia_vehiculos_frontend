@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Barra } from "@/components/chat/barra";
 import { Burbuja } from "@/components/chat/burbuja";
 import { Cabecera } from "@/components/chat/cabecera";
+import { SeparadorDelDia } from "@/components/chat/separador-del-dia";
 import { EnlaceVencido } from "@/components/chat/enlace-vencido";
+import { armarFilas } from "@/lib/chat-aspecto";
 import { baseDelBackend, crearClienteChat, crearLector, enviarConReintento, juntarMensajes, nuevoIdDeMensaje } from "@/lib/chat";
 
 const DISTANCIA_AL_FONDO_PX = 80;
@@ -133,22 +135,29 @@ export default function PaginaDelChat() {
       </main>
     );
   }
+  const ahora = new Date();
+  const localesParaMostrar = locales.map((local) => ({
+    id: local.id,
+    autor: "cliente",
+    texto: textoLocal(local.mensaje),
+    fotos: null,
+    hora: local.hora,
+    estado: local.estado,
+    alReintentar: () => mandar(local),
+  }));
+  const filas = armarFilas([...mensajes, ...localesParaMostrar], ahora);
   return (
     <>
       <Cabecera />
       <main ref={fijarLista} onScroll={alDesplazar} className="flex-1 overflow-y-auto px-3 py-3">
-        <ul role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación" tabIndex={0} className="flex flex-col gap-1.5">
-          {mensajes.map((mensaje) => (
-            <Burbuja key={mensaje.id} mensaje={mensaje} />
-          ))}
-          {locales.map((local) => (
-            <Burbuja
-              key={local.id}
-              mensaje={{ id: local.id, autor: "cliente", texto: textoLocal(local.mensaje), fotos: null, hora: local.hora }}
-              estado={local.estado}
-              alReintentar={() => mandar(local)}
-            />
-          ))}
+        <ul role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación" tabIndex={0} className="flex flex-col gap-0.5">
+          {filas.map((fila) =>
+            fila.tipo === "dia" ? (
+              <SeparadorDelDia key={fila.clave} etiqueta={fila.etiqueta} />
+            ) : (
+              <Burbuja key={fila.mensaje.id} mensaje={fila.mensaje} conCola={fila.conCola} estado={fila.mensaje.estado} alReintentar={fila.mensaje.alReintentar} />
+            ),
+          )}
         </ul>
       </main>
       <Barra alEnviar={enviar} />

@@ -52,3 +52,11 @@ test("Un mensaje con HTML", () => {
   const encontradas = archivos.flatMap((ruta) => infracciones(readFileSync(ruta, "utf8")).map((nombre) => `${relative(RAIZ, ruta)}: ${nombre}`));
   assert.deepEqual(encontradas, [], "el texto de un mensaje se muestra siempre como texto");
 });
+
+test("Íconos sin emojis", () => {
+  const archivos = archivosDe(join(RAIZ, "components/chat"));
+  assert.ok(archivos.length > 0);
+  const emojis = /📷|🎤|➤|✕/;
+  const encontrados = archivos.filter((ruta) => emojis.test(readFileSync(ruta, "utf8"))).map((ruta) => relative(RAIZ, ruta));
+  assert.deepEqual(encontrados, [], "los íconos son SVG de lucide-react, no emojis");
+});

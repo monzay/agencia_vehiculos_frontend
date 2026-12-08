@@ -199,6 +199,34 @@ test("Un mensaje con HTML", async ({ page }) => {
   expect(dialogos).toEqual([]);
 });
 
+test("José pasa el catálogo", async ({ page }) => {
+  const texto = "Tenemos más opciones en el catálogo completo:";
+  const direccion = "http://localhost:3000/catalogo";
+  await prisma.historial_mensajes.create({
+    data: { cliente_id: clienteId, direccion: "saliente", mensaje: `${texto} ${direccion}`, paso_nodo: "agente_ia", canal: "web" },
+  });
+  await abrirChat(page);
+
+  const enlace = page.getByRole("link", { name: direccion });
+  await expect(enlace).toBeVisible();
+  await expect(enlace).toHaveAttribute("href", "/catalogo");
+
+  await enlace.click();
+  await expect(page).toHaveURL("http://localhost:3000/catalogo");
+});
+
+test("El cliente escribe una dirección", async ({ page }) => {
+  await abrirChat(page);
+  const texto = "Mi consulta: http://localhost:3000/catalogo";
+
+  await escribirYEnviar(page, texto);
+
+  const burbuja = page.getByText(texto, { exact: true });
+  await expect(burbuja).toBeVisible();
+  await expect(burbuja.locator("a")).toHaveCount(0);
+  await expect(page.locator("a", { hasText: "Mi consulta" })).toHaveCount(0);
+});
+
 test("Encabezados de /chat", async ({ page, request, baseURL }) => {
   const respuesta = await request.get("/chat/abc");
   const encabezados = respuesta.headers();

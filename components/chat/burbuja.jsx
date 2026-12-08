@@ -6,14 +6,20 @@ import { partesDelTexto } from "@/lib/chat-enlaces";
 import { Cola } from "./cola";
 import { FotosDelAuto } from "./fotos-del-auto";
 
-/** Texto de José o del asesor: solo las direcciones del catálogo que arma `partesDelTexto` son enlaces. */
+/** Texto de José o del asesor: solo las direcciones del catálogo y del mapa de la agencia que arma `partesDelTexto` son enlaces. */
 function TextoConEnlaces({ texto }) {
   const hostDeLaPagina = typeof window === "undefined" ? "" : window.location.host;
   const partes = partesDelTexto(texto, { hostDeLaPagina, sitio: process.env.NEXT_PUBLIC_SITE_URL });
   return partes.map((parte, i) =>
     parte.tipo === "enlace" ? (
-      <a key={i} href={parte.href} className="break-all text-[#53bdeb] underline">
+      <a
+        key={i}
+        href={parte.href}
+        {...(parte.externo && { target: "_blank", rel: "noopener noreferrer" })}
+        className="break-all text-[#53bdeb] underline"
+      >
         {parte.texto}
+        {parte.externo && <span className="sr-only"> (se abre en otra pestaña)</span>}
       </a>
     ) : (
       parte.texto

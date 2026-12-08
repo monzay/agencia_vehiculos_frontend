@@ -207,7 +207,10 @@ test("José pasa el catálogo", async ({ page }) => {
   });
   await abrirChat(page);
 
-  const enlace = page.getByRole("link", { name: direccion });
+  // Saliente sin usuario_id: el autor es José, no el asesor.
+  const burbujaDeJose = page.locator("li").filter({ hasText: "José:" }).filter({ hasText: texto });
+  await expect(burbujaDeJose).toHaveCount(1);
+  const enlace = burbujaDeJose.getByRole("link", { name: direccion });
   await expect(enlace).toBeVisible();
   await expect(enlace).toHaveAttribute("href", "/catalogo");
 
@@ -221,10 +224,10 @@ test("El cliente escribe una dirección", async ({ page }) => {
 
   await escribirYEnviar(page, texto);
 
-  const burbuja = page.getByText(texto, { exact: true });
-  await expect(burbuja).toBeVisible();
+  const burbuja = page.locator("li").filter({ hasText: "Vos:" }).filter({ hasText: texto });
+  await expect(burbuja).toHaveCount(1);
+  await expect(burbuja.getByText(texto, { exact: true })).toBeVisible();
   await expect(burbuja.locator("a")).toHaveCount(0);
-  await expect(page.locator("a", { hasText: "Mi consulta" })).toHaveCount(0);
 });
 
 test("Encabezados de /chat", async ({ page, request, baseURL }) => {

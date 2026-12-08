@@ -14,7 +14,7 @@ import {
   etiquetaPromo,
   condicionesDePago,
 } from "@/lib/vehiculos";
-import { obtenerUrlWhatsAppBotVehiculo } from "@/lib/constantes";
+import { consultarVehiculo } from "@/lib/consultar-desde-catalogo";
 import { useNombreAgencia } from "@/lib/negocio";
 import { obtenerVehiculo, obtenerSituacionVehiculo, registrarVistaVehiculo } from "@/lib/api";
 import { SituacionVehiculo } from "@/components/catalogo/situacion-vehiculo";
@@ -189,8 +189,7 @@ function DetalleContenido({ vehiculo, fotoActiva, setFotoActiva }) {
   const tipo = tipoVehiculo(vehiculo.tipo);
   const nombreAgencia = useNombreAgencia();
 
-  const abrirBot = () =>
-    window.open(obtenerUrlWhatsAppBotVehiculo(vehiculo, nombreAgencia), "_blank", "noopener,noreferrer");
+  const abrirBot = () => consultarVehiculo(vehiculo, nombreAgencia);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14">

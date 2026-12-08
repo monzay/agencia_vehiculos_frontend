@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { obtenerNombreCompletoVehiculo, formatearPrecio } from "@/lib/vehiculos";
 import { obtenerUrlWhatsAppBotVehiculo } from "@/lib/constantes";
+import { consultarVehiculo } from "@/lib/consultar-desde-catalogo";
 import { useNombreAgencia } from "@/lib/negocio";
 import { etiquetaCombustible } from "@/lib/combustibles";
 import { subida } from "./movimiento";
@@ -133,6 +134,7 @@ function TarjetaVehiculoHome({ vehiculo, indice }) {
 
           <a
             href={obtenerUrlWhatsAppBotVehiculo(vehiculo, nombreAgencia)}
+            onClick={(evento) => consultarVehiculo(vehiculo, nombreAgencia, evento)}
             target="_blank"
             rel="noopener noreferrer"
             className="group/cta inline-flex items-center gap-2 border-b border-[var(--linea)] pb-1 text-sm text-[var(--tinta)] transition-colors duration-500 hover:border-[var(--tinta)]"

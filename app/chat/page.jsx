@@ -8,6 +8,7 @@ import { Escribiendo } from "@/components/chat/escribiendo";
 import { SeparadorDelDia } from "@/components/chat/separador-del-dia";
 import { EnlaceVencido } from "@/components/chat/enlace-vencido";
 import { armarFilas, mostrarEscribiendo, msHastaApagar } from "@/lib/chat-aspecto";
+import { borrarPendiente, pendienteParaMandar } from "@/lib/consultar-desde-catalogo";
 import { baseDelBackend, crearClienteChat, crearLector, enviarConReintento, juntarMensajes, nuevoIdDeMensaje } from "@/lib/chat";
 
 const DISTANCIA_AL_FONDO_PX = 80;
@@ -37,6 +38,8 @@ export default function PaginaDelChat() {
   const lista = useRef(null);
   const cercaDelFondo = useRef(true);
   const cantidadAnteriorDeLocales = useRef(0);
+  const idDelPendiente = useRef(null);
+  const pendienteRevisado = useRef(false);
 
   const aplicar = useCallback((nuevos) => {
     const juntos = juntarMensajes(mensajesLeidos.current, nuevos);
@@ -124,6 +127,7 @@ export default function PaginaDelChat() {
     try {
       const respuesta = await enviarConReintento(cliente, local.mensaje);
       marcar(local.id, { estado: "enviado" });
+      if (local.id === idDelPendiente.current) borrarPendiente(sessionStorage);
       aplicar(respuesta.mensajes ?? []);
     } catch (error) {
       if (error?.vencido) setPantalla("vencido");
@@ -131,13 +135,24 @@ export default function PaginaDelChat() {
     }
   }
 
-  function enviar(contenido) {
-    const id = nuevoIdDeMensaje();
+  function enviar(contenido, id = nuevoIdDeMensaje()) {
     const desde = ultimoIdLeido.current;
     const local = { id, desde, estado: "enviando", hora: new Date().toISOString(), mensaje: { id, desde, ...contenido } };
     setLocales((previos) => [...previos, local]);
     mandar(local);
   }
+
+  // "Consultar" con el chat abierto: al abrirse la charla se manda el pendiente, una sola vez por montaje.
+  useEffect(() => {
+    if (pantalla === "vencido") borrarPendiente(sessionStorage);
+    if (pantalla !== "charla" || pendienteRevisado.current) return;
+    pendienteRevisado.current = true;
+    const pendiente = pendienteParaMandar({ local: localStorage, sesion: sessionStorage });
+    if (!pendiente) return;
+    idDelPendiente.current = pendiente.id;
+    enviar({ texto: pendiente.texto }, pendiente.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pantalla]);
 
   if (pantalla === "cargando") {
     return <p role="status" className="flex flex-1 items-center justify-center text-white/70">Abriendo el chat…</p>;

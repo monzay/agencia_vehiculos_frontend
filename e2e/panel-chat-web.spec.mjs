@@ -187,3 +187,13 @@ test("Mes con túnel", async ({ page }) => {
   expect(contador).toContain(`(${numero(whatsapp.plantillas)} plantilla`);
   expect(contador).toContain(`${numero(whatsapp.web)} por la web`);
 });
+
+test("El panel no ofrece cortar", async ({ page }) => {
+  const cliente = await nuevoCliente();
+  await apoyo.sembrarMensaje(cliente.id, { direccion: "entrante", mensaje: "Quiero ver la charla sin corte", canal: "web", hace: 1 });
+
+  await abrirConsulta(page, apoyo.tokenAdmin, cliente);
+
+  await expect(page.getByText("Quiero ver la charla sin corte")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Cortar chat web/ })).toHaveCount(0);
+});

@@ -163,7 +163,7 @@ function Burbuja({ m }) {
   const info = AUTOR[m.autor] ?? AUTOR.cliente;
   return (
     <div className={`flex ${info.derecha ? "justify-end" : "justify-start"}`}>
-      <div className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-[#e9edef] shadow-sm md:max-w-[70%] ${info.clase}`}>
+      <div className={`relative max-w-[85%] rounded-lg px-2.5 py-1.5 text-[#e9edef] shadow-sm md:max-w-[70%] ${info.clase}`}>
         <EtiquetaDelMensaje m={m} />
         <p className="text-sm whitespace-pre-wrap break-words">{m.mensaje}</p>
         <span className={`mt-0.5 block text-right text-[10px] ${info.etiqueta}`}>{hora(m.fecha)}</span>
@@ -307,7 +307,7 @@ export function ChatConsulta({ sesionId, rol }) {
 
       {/* Hilo del chat, con el fondo de WhatsApp */}
       <div
-        className="min-h-0 flex-1 overflow-y-auto flex flex-col gap-1.5 bg-[#0b141a] bg-[url(/chat/fondo.svg)] px-3 py-3 md:px-[6%]"
+        className="relative min-h-0 flex-1 overflow-y-auto flex flex-col gap-1.5 bg-[#0b141a] bg-[url(/chat/fondo.svg)] px-3 py-3 md:px-[6%]"
       >
         {chat.length === 0 ? (
           <p className="text-sm text-[#8696a0] text-center py-6">Sin mensajes en esta conversación.</p>

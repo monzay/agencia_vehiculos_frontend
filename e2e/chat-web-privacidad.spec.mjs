@@ -5,7 +5,6 @@ import { prepararDatos, TEXTO_JOSE, ultimos4, digitosEquivocados, codigoInventad
 // CHAT_WEB_SECRETO). No llaman a José: solo entrar, verificar y los 401. Crea sus propios clientes
 // y accesos y al terminar borra solo lo que creó.
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 const TEXTO_VENCIDO = "Este enlace venció. Escribinos por WhatsApp y te mandamos uno nuevo.";
 const TEXTO_NO_COINCIDE = "Esos números no coinciden. Probá de nuevo.";
 const TEXTO_SEGUIR = "Quiero seguir con mi consulta";
@@ -128,17 +127,4 @@ test("Acceso dado de baja", async ({ page }) => {
   await lectura401;
 
   await expect(textoVencido(page)).toBeVisible({ timeout: ESPERA_401_MS });
-});
-
-test("El cliente avisa que el enlace lo abrió otro", async ({ page, request }) => {
-  const asesor = await datos.crearAsesor();
-  const cliente = await datos.crearCliente({ vendedorId: asesor.vendedorId });
-  await abrirChatConEnlaceNuevo(page, cliente.id);
-  expect(await accesosVigentes(cliente.id)).toBeGreaterThan(0);
-
-  const corte = await request.post(`${API}/api/chat-web/consultas/${cliente.sesionId}/cortar`, { headers: { Authorization: `Bearer ${asesor.token}` } });
-  expect(corte.ok()).toBe(true);
-
-  await expect(textoVencido(page)).toBeVisible({ timeout: ESPERA_401_MS });
-  expect(await accesosVigentes(cliente.id)).toBe(0);
 });

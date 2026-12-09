@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Send, Bot, User, Headset, RotateCcw, Unplug } from "lucide-react";
+import { Loader2, Send, Bot, User, Headset, RotateCcw } from "lucide-react";
 import { obtenerConsulta, devolverABot } from "@/lib/api";
-import { enviarMensajePorCanal, cortarChatWeb, obtenerConfigChatWeb } from "@/lib/api-chat-web";
+import { enviarMensajePorCanal, obtenerConfigChatWeb } from "@/lib/api-chat-web";
 import { etiquetaDelMensaje, opcionesDeCanal } from "@/lib/panel-chat-web";
 import { SelectorCanal } from "./chat-canal";
 import { Boton } from "../ui/boton";
@@ -37,7 +37,6 @@ function MiniaturaUsado({ url, n }) {
 // Cada cuánto se repregunta el chat mientras está abierto, para ver llegar al cliente en vivo.
 const POLL_MS = 4000;
 const MAX_TEXTO = 4096;
-const CONFIRMAR_CORTE = "¿Cortar el chat web de este cliente? El celular que lo tiene abierto deja de verlo y al escribir por WhatsApp recibe un enlace nuevo.";
 
 // Estilo de la burbuja según quién escribió: el cliente a la izquierda; el bot y el asesor a la
 // derecha (los dos "nuestros"), distinguidos por color e ícono.
@@ -83,7 +82,6 @@ export function ChatConsulta({ sesionId, rol }) {
   const [canal, setCanal] = useState("web");
   const [advertencia, setAdvertencia] = useState(null);
   const [aviso, setAviso] = useState(null);
-  const [cortando, setCortando] = useState(false);
   // El interruptor de los asesores se lee con cada actualización: "cargando" | "lista" | "error".
   const [configuracion, setConfiguracion] = useState({ estado: "cargando", whatsappSoloBot: false });
   const finRef = useRef(null);
@@ -154,20 +152,6 @@ export function ChatConsulta({ sesionId, rol }) {
     }
   }
 
-  async function cortar() {
-    if (cortando || !window.confirm(CONFIRMAR_CORTE)) return;
-    setCortando(true);
-    setAccionError(null);
-    try {
-      await cortarChatWeb(sesionId);
-      setAviso("Chat web cortado");
-      await cargar();
-    } catch (err) {
-      setAccionError(err.message);
-    } finally {
-      setCortando(false);
-    }
-  }
 
   async function devolver() {
     setAccionError(null);
@@ -247,12 +231,7 @@ export function ChatConsulta({ sesionId, rol }) {
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <SelectorCanal canal={canal} onCanal={setCanal} opciones={opciones} />
-        <Boton variante="secundario" tamano="sm" onClick={cortar} disabled={cortando} cargando={cortando}>
-          <Unplug className="w-3.5 h-3.5" /> Cortar chat web
-        </Boton>
-      </div>
+      <SelectorCanal canal={canal} onCanal={setCanal} opciones={opciones} />
 
       {/* Regiones siempre montadas: los lectores de pantalla anuncian el texto cuando cambia */}
       <div role="status">

@@ -81,14 +81,20 @@ function EtiquetaDelMensaje({ m }) {
   );
 }
 
-// true en pantallas md+ (en el servidor y en la hidratación vale false: arranca plegado).
+// Consultas de pantalla: en el servidor y en la hidratación valen false (arranca plegado y sin columna).
 const CONSULTA_ANCHA = "(min-width: 768px)";
-function suscribirAncho(cb) {
-  const mq = window.matchMedia(CONSULTA_ANCHA);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
+const CONSULTA_MUY_ANCHA = "(min-width: 1280px)";
+function suscribirA(consulta) {
+  return (cb) => {
+    const mq = window.matchMedia(consulta);
+    mq.addEventListener("change", cb);
+    return () => mq.removeEventListener("change", cb);
+  };
 }
+const suscribirAncho = suscribirA(CONSULTA_ANCHA);
 const esAncha = () => window.matchMedia(CONSULTA_ANCHA).matches;
+const suscribirMuyAncho = suscribirA(CONSULTA_MUY_ANCHA);
+const esMuyAncha = () => window.matchMedia(CONSULTA_MUY_ANCHA).matches;
 const esAnchaServidor = () => false;
 
 // "Datos de la consulta": plegado en el celular, abierto en md+. El usuario lo puede tocar igual.
@@ -105,6 +111,42 @@ function DatosPlegables({ children, titulo }) {
       </summary>
       {children}
     </details>
+  );
+}
+
+// "Datos de la consulta" en una columna a la derecha de la charla (xl+), siempre a la vista.
+function PanelDatos({ respuestas, fotosUsado }) {
+  const vacio = respuestas.length === 0 && fotosUsado.length === 0;
+  return (
+    <aside aria-label="Datos de la consulta" className="flex w-80 shrink-0 flex-col border-l border-border bg-card/50">
+      <h3 className="shrink-0 border-b border-border px-4 py-3 text-sm font-semibold text-foreground">
+        Datos de la consulta ({respuestas.length})
+      </h3>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        {vacio ? (
+          <p className="text-sm text-muted-foreground">Todavía no hay datos de esta consulta</p>
+        ) : (
+          <dl className="flex flex-col gap-3">
+            {respuestas.map((r, i) => (
+              <div key={i}>
+                <dt className="text-xs text-muted-foreground">{r.pregunta}</dt>
+                <dd className="text-sm font-medium text-foreground break-words">{r.respuesta}</dd>
+              </div>
+            ))}
+            {fotosUsado.length > 0 && (
+              <div>
+                <dt className="text-xs text-muted-foreground">Fotos del usado ({fotosUsado.length})</dt>
+                <dd className="mt-1 flex flex-wrap gap-2">
+                  {fotosUsado.map((url, i) => (
+                    <MiniaturaUsado key={url} url={url} n={i + 1} />
+                  ))}
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </div>
+    </aside>
   );
 }
 
@@ -143,6 +185,7 @@ export function ChatConsulta({ sesionId, rol }) {
   const [aviso, setAviso] = useState(null);
   // El interruptor de los asesores se lee con cada actualización: "cargando" | "lista" | "error".
   const [configuracion, setConfiguracion] = useState({ estado: "cargando", whatsappSoloBot: false });
+  const columnaDatos = useSyncExternalStore(suscribirMuyAncho, esMuyAncha, esAnchaServidor);
   const finRef = useRef(null);
   const textareaRef = useRef(null);
   const vigente = useRef(true);
@@ -236,9 +279,10 @@ export function ChatConsulta({ sesionId, rol }) {
   const fotosUsado = fotosDelUsado(detalle);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0">
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       {/* Lo que el bot ya averiguó (respuestas estructuradas). Con scroll propio: el chat es lo principal. */}
-      {(respuestas.length > 0 || fotosUsado.length > 0) && (
+      {!columnaDatos && (respuestas.length > 0 || fotosUsado.length > 0) && (
         <DatosPlegables titulo={`Datos de la consulta (${respuestas.length})`}>
           <div className="max-h-36 overflow-y-auto px-3 pb-3 flex flex-col gap-1.5">
             {respuestas.map((r, i) => (
@@ -330,6 +374,8 @@ export function ChatConsulta({ sesionId, rol }) {
         </form>
         {accionError && <p role="alert" className="text-xs text-destructive">{accionError}</p>}
       </div>
+    </div>
+    {columnaDatos && <PanelDatos respuestas={respuestas} fotosUsado={fotosUsado} />}
     </div>
   );
 }

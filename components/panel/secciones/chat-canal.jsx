@@ -1,6 +1,9 @@
 "use client";
 
-import { useId } from "react";
+import { useCallback, useId, useRef, useState } from "react";
+import { Globe, MessageCircle } from "lucide-react";
+import { useCerrarFlotante } from "@/hooks/use-cerrar-flotante";
+import { botonDeCanal } from "@/lib/consultas-celular";
 
 // Selector Web / WhatsApp de la respuesta del asesor. Web va elegido de entrada; WhatsApp se deshabilita
 // con su motivo (el interruptor de los asesores, la ventana de 24 h o que todavía no se leyó la configuración).
@@ -33,6 +36,52 @@ export function SelectorCanal({ canal, onCanal, opciones }) {
         <span id={idMotivo} className="text-amber-600">
           {opciones.whatsapp.motivo}
         </span>
+      )}
+    </div>
+  );
+}
+
+// En el celular el canal es un botón dentro de la caja de texto: muestra por dónde sale la respuesta y, al tocarlo,
+// abre el mismo selector de arriba en un panel que se cierra al elegir, con Escape o al tocar afuera.
+// El panel se posiciona respecto de la barra de abajo (que es `relative`).
+export function CanalEnLaCaja({ canal, onCanal, opciones }) {
+  const [abierto, setAbierto] = useState(false);
+  const ref = useRef(null);
+  const botonRef = useRef(null);
+  const cerrar = useCallback(() => setAbierto(false), []);
+  useCerrarFlotante(abierto, ref, () => {
+    cerrar();
+    botonRef.current?.focus();
+  });
+  const { etiqueta, aria, tono } = botonDeCanal(canal);
+  const Icono = tono === "whatsapp" ? MessageCircle : Globe;
+  return (
+    <div ref={ref} className="shrink-0 self-end md:hidden">
+      <button
+        ref={botonRef}
+        type="button"
+        aria-label={aria}
+        aria-haspopup="true"
+        aria-expanded={abierto}
+        onClick={() => setAbierto((a) => !a)}
+        className={`mb-0.5 inline-flex h-10 items-center gap-1 rounded-full px-3 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ${
+          tono === "whatsapp" ? "bg-[#0c2a1d] text-[#25d366]" : "bg-[#0d2330] text-[#53bdeb]"
+        }`}
+      >
+        <Icono className="h-4 w-4" aria-hidden="true" />
+        {etiqueta}
+      </button>
+      {abierto && (
+        <div className="absolute bottom-full left-3 right-3 z-20 mb-2 rounded-xl bg-[#233138] p-3 shadow-[0_10px_30px_rgba(0,0,0,.5)]">
+          <SelectorCanal
+            canal={canal}
+            onCanal={(valor) => {
+              onCanal(valor);
+              cerrar();
+            }}
+            opciones={opciones}
+          />
+        </div>
       )}
     </div>
   );

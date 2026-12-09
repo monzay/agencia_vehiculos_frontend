@@ -2,17 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  Car, Tag, UserCheck, Loader2, CheckCircle2, Circle, BellRing, Landmark, ArrowRight, MessageCircle, ChevronLeft, ArrowLeft, RefreshCw, LogOut, Search, X,
+  UserCheck, Loader2, CheckCircle2, Circle, ArrowRight, MessageCircle, ChevronLeft, ArrowLeft, RefreshCw, LogOut, Search, X,
 } from "lucide-react";
 import { urlWhatsAppCliente } from "@/lib/constantes";
-import { fechaDeConsulta } from "@/lib/fecha-consulta";
 import { horaDeLaFila, vistaMovil } from "@/lib/consultas-lista";
+import { accionPrincipal, CLASIF_VARIANTE } from "@/lib/consultas-celular";
 import { obtenerConsultas, marcarConsultaAtendida } from "@/lib/api";
 import { usarListaPaginada } from "@/hooks/usar-lista-paginada";
 import { combinadorClases as cn } from "@/lib/utilidades";
 import { Boton, clasesBoton } from "../ui/boton";
 import { Insignia } from "../ui/insignia";
 import { ChatConsulta } from "./chat-consulta";
+import { Avatar, AvisoVendedor, InsigniaAvance, SemaforoCredito, datosDelCliente, tituloConsulta } from "./consulta-comun";
+import { CabeceraCelular } from "./cabecera-celular";
+import { FilaFicha, HeroeFicha } from "./ficha-consulta";
 import { BARRA_DISCRETA } from "@/lib/barra-discreta";
 
 const PAGINA = 10; // tamaño del bloque de lazy loading
@@ -49,88 +52,12 @@ function Chips({ opciones, valor, onCambio }) {
   );
 }
 
-const CLASIF_VARIANTE = { CALIENTE: "peligro", TIBIO: "alerta", FRIO: "info" };
-
-// Semáforo del BCRA del cliente: SOLO INFORMATIVO para el asesor (no cambia la
-// temperatura). Rojo no descarta la consulta: sugiere cómo armarle la operación.
-const SEMAFORO = {
-  verde: { variante: "exito", texto: "BCRA al día", sugerencia: "Financiación normal." },
-  amarillo: { variante: "alerta", texto: "BCRA atraso leve", sugerencia: "Proponé más anticipo o consultá con la prendaria." },
-  rojo: { variante: "peligro", texto: "BCRA con atrasos", sugerencia: "Ofrecé contado, más anticipo, garante o financiación propia. No lo descartes." },
-  sin_datos: { variante: "neutral", texto: "BCRA sin historial", sugerencia: "No es mala señal: pedí recibo o garante." },
-};
-const SIN_VERIFICAR = { variante: "neutral", texto: "BCRA sin verificar", sugerencia: "No se pudo consultar al BCRA." };
-
-function SemaforoCredito({ credito }) {
-  if (!credito) return null;
-  const info = credito.estado === "ok" ? SEMAFORO[credito.semaforo] : SIN_VERIFICAR;
-  if (!info) return null;
-  const consultado = new Date(credito.fecha).toLocaleDateString("es-AR");
-  // Se consulta aunque la ficha no tenga DNI: el asesor verifica en persona que el nombre sea el de quien escribió.
-  const aNombre = credito.nombre ? ` A nombre de ${credito.nombre}: verificá que sea quien escribió.` : "";
-  return (
-    <span className="inline-flex flex-col items-start gap-0.5">
-      <Insignia variante={info.variante} title={`${info.sugerencia}${aNombre} Consultado el ${consultado}. Solo informativo.`}>
-        <Landmark className="w-3 h-3" /> {info.texto}
-      </Insignia>
-      {credito.nombre && <span className="text-[10px] text-muted-foreground">a nombre de {credito.nombre}</span>}
-    </span>
-  );
-}
-
-// Qué pasó con la consulta después de Avanzar. Una seña convertida sin trámite es la
-// de un auto en consignación que ya se vendió.
-function estadoDeAvance({ tipo, estado }) {
-  if (estado === "vendido" || (tipo === "sena" && estado === "convertida")) return { variante: "exito", texto: "Vendido" };
-  if (tipo === "tramite") return { variante: "info", texto: "En trámite" };
-  if (estado === "vencida") return { variante: "alerta", texto: "Seña vencida" };
-  return { variante: "info", texto: "Señado" };
-}
-
-function InsigniaAvance({ avance }) {
-  if (!avance) return null;
-  const { variante, texto } = estadoDeAvance(avance);
-  return <Insignia variante={variante}>{texto}</Insignia>;
-}
-
-// Aviso del agente con IA para el vendedor: lo derivó o acordó una visita.
-function AvisoVendedor({ aviso }) {
-  if (!aviso) return null;
-  return (
-    <span className="mt-1 inline-flex items-start gap-1.5 text-xs font-medium text-amber-600">
-      <BellRing className="w-3.5 h-3.5 shrink-0 mt-px" />
-      <span className="break-words">{aviso.motivo || "Requiere un vendedor"}</span>
-    </span>
-  );
-}
-
 function fechaHora(iso) {
   if (!iso) return "—";
   // Los timestamps se guardan en UTC y se muestran en hora de Argentina.
   return new Date(iso).toLocaleString("es-AR", {
     timeZone: "America/Argentina/Buenos_Aires", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit",
   });
-}
-
-function tituloConsulta(c) {
-  if (c.vehiculo) return `${c.vehiculo.marca} ${c.vehiculo.modelo}${c.vehiculo.anio ? " " + c.vehiculo.anio : ""}`;
-  if (c.tipoLead === "venta") return "Quiere vender su vehículo";
-  return "Consulta general";
-}
-
-function datosDelCliente(c) {
-  const { fecha, hora } = fechaDeConsulta(c.hora);
-  return [c.nombre || "Sin nombre", c.telefonoLocal, fecha, hora].filter(Boolean).join(" · ");
-}
-
-
-function Avatar({ consulta, tamano }) {
-  const Icono = consulta.vehiculo ? Car : Tag;
-  return (
-    <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground", tamano)} aria-hidden="true">
-      <Icono className="h-1/2 w-1/2" />
-    </span>
-  );
 }
 
 // Clasificación, BCRA, avance y asesor (o "Sin asignar"): iguales en la fila y en la cabecera de la charla.
@@ -185,11 +112,27 @@ function FilaConsulta({ consulta: c, nueva, abierta, atendido, botonAtendido, on
   );
 }
 
+// Filas del bloque Estado de la ficha del celular (acá sí se puede cambiar el seguimiento).
+function FilasEstado({ consulta: c, aviso, botonAtendido }) {
+  return (
+    <>
+      {c.clasificacion && (
+        <FilaFicha etiqueta="Clasificación"><Insignia variante={CLASIF_VARIANTE[c.clasificacion] || "neutral"}>{c.clasificacion}</Insignia></FilaFicha>
+      )}
+      {c.credito && <FilaFicha etiqueta="Crédito"><SemaforoCredito credito={c.credito} /></FilaFicha>}
+      {c.avance && <FilaFicha etiqueta="Avance"><InsigniaAvance avance={c.avance} /></FilaFicha>}
+      <FilaFicha etiqueta="Seguimiento">{botonAtendido(c)}</FilaFicha>
+      <FilaFicha etiqueta="Asesor">{c.asesor || "Sin asignar"}</FilaFicha>
+      {aviso && c.requiereVendedor && <FilaFicha etiqueta="Aviso"><AvisoVendedor aviso={c.requiereVendedor} /></FilaFicha>}
+    </>
+  );
+}
+
 // Cabecera de la charla abierta: la cuenta del cliente y todas las acciones de la consulta.
-function CabeceraCharla({ consulta, whatsapp, atendido, botonAtendido, onVolver, onAvanzar, onVerAvance }) {
+function CabeceraCharla({ consulta, whatsapp, atendido, botonAtendido, accion, onAccion, onVolver }) {
   const c = consulta;
   return (
-    <header className="shrink-0 border-b border-border bg-card/60 px-3 py-2.5">
+    <header className="hidden shrink-0 border-b border-border bg-card/60 px-3 py-2.5 md:block">
       <div className="flex items-center gap-3">
         <button type="button" onClick={onVolver} aria-label="Volver a las consultas" className="-ml-1 rounded-full p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground md:hidden">
           <ChevronLeft className="h-6 w-6" />
@@ -216,17 +159,11 @@ function CabeceraCharla({ consulta, whatsapp, atendido, botonAtendido, onVolver,
               <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
             </a>
           )}
-          {c.avance
-            ? onVerAvance && (
-                <Boton variante="secundario" tamano="sm" className="gap-1.5" onClick={() => onVerAvance(c.avance)}>
-                  {c.avance.tipo === "tramite" ? "Ver trámite" : "Ver seña"} <ArrowRight className="w-3.5 h-3.5" />
-                </Boton>
-              )
-            : onAvanzar && (
-                <Boton variante="primario" tamano="sm" className="gap-1.5" onClick={() => onAvanzar(c.sesionId)}>
-                  Avanzar <ArrowRight className="w-3.5 h-3.5" />
-                </Boton>
-              )}
+          {accion && (
+            <Boton variante={c.avance ? "secundario" : "primario"} tamano="sm" className="gap-1.5" onClick={onAccion}>
+              {accion.texto} <ArrowRight className="w-3.5 h-3.5" />
+            </Boton>
+          )}
           {!atendido && <AvisoVendedor aviso={c.requiereVendedor} />}
         </div>
       )}
@@ -299,6 +236,8 @@ export function SeccionConsultas({
 
   const [error, setError] = useState(null); // error de la acción "marcar atendida"
   const [consultaAbiertaId, setConsultaAbiertaId] = useState(null);
+  // La ficha a pantalla completa del celular es de una consulta: al cambiar de consulta deja de valer sola.
+  const [fichaDeId, setFichaDeId] = useState(null);
   const [atendidoOverride, setAtendidoOverride] = useState({}); // { [sesionId]: {at,por}|null }
   const [marcando, setMarcando] = useState(null);
 
@@ -320,6 +259,16 @@ export function SeccionConsultas({
   }
 
   const abrir = useCallback((sesionId) => setConsultaAbiertaId(sesionId), []);
+  const cerrarFicha = () => setFichaDeId(null);
+  const fichaAbierta = fichaDeId !== null && fichaDeId === consultaAbiertaId;
+  const abrirDesdeLista = (sesionId) => {
+    cerrarFicha();
+    abrir(sesionId);
+  };
+  const volverALaLista = () => {
+    cerrarFicha();
+    abrir(null);
+  };
 
   // Puede no estar en la lista si llegó por link y todavía no se cargó esa página.
   const consultaAbierta = items.find((c) => c.sesionId === consultaAbiertaId);
@@ -350,6 +299,16 @@ export function SeccionConsultas({
         )}
       </button>
     );
+  };
+
+  const whatsappAbierta = urlWhatsAppCliente(consultaAbierta?.whatsapp);
+  const atendidoAbierta = consultaAbierta ? getAtendido(consultaAbierta) : null;
+  const accion = consultaAbierta ? accionPrincipal({ avance: consultaAbierta.avance, puedeAvanzar: Boolean(onAvanzar), puedeVerAvance: Boolean(onVerAvance) }) : null;
+  const ejecutarAccion = () => (consultaAbierta.avance ? onVerAvance(consultaAbierta.avance) : onAvanzar(consultaAbierta.sesionId));
+  // Avanzar abre otra pantalla: la ficha se cierra antes para no quedar encima.
+  const accionDesdeFicha = () => {
+    cerrarFicha();
+    ejecutarAccion();
   };
 
   const charlaEnCelular = vistaMovil({ abiertaId: consultaAbiertaId }) === "charla";
@@ -389,7 +348,7 @@ export function SeccionConsultas({
                   abierta={consultaAbiertaId === c.sesionId}
                   atendido={getAtendido(c)}
                   botonAtendido={botonAtendido}
-                  onAbrir={abrir}
+                  onAbrir={abrirDesdeLista}
                 />
               ))}
             </ul>
@@ -415,17 +374,37 @@ export function SeccionConsultas({
       >
         {consultaAbiertaId ? (
           <>
+            <CabeceraCelular
+              consulta={consultaAbierta}
+              whatsapp={whatsappAbierta}
+              atendido={atendidoAbierta}
+              accion={accion}
+              onVolver={volverALaLista}
+              onAbrirFicha={() => setFichaDeId(consultaAbiertaId)}
+              onAccion={ejecutarAccion}
+              onActualizar={onActualizar}
+            />
             <CabeceraCharla
               consulta={consultaAbierta}
-              whatsapp={urlWhatsAppCliente(consultaAbierta?.whatsapp)}
-              atendido={consultaAbierta ? getAtendido(consultaAbierta) : null}
+              whatsapp={whatsappAbierta}
+              atendido={atendidoAbierta}
               botonAtendido={botonAtendido}
-              onVolver={() => setConsultaAbiertaId(null)}
-              onAvanzar={onAvanzar}
-              onVerAvance={onVerAvance}
+              accion={accion}
+              onAccion={ejecutarAccion}
+              onVolver={volverALaLista}
             />
             <div className="min-h-0 flex-1">
-              <ChatConsulta key={consultaAbiertaId} sesionId={consultaAbiertaId} rol={rol} />
+              <ChatConsulta
+                key={consultaAbiertaId}
+                sesionId={consultaAbiertaId}
+                rol={rol}
+                fichaAbierta={fichaAbierta && Boolean(consultaAbierta)}
+                onCerrarFicha={cerrarFicha}
+                heroeFicha={consultaAbierta && (
+                  <HeroeFicha consulta={consultaAbierta} whatsapp={whatsappAbierta} accion={accion} onAccion={accionDesdeFicha} onActualizar={onActualizar} />
+                )}
+                filasEstado={consultaAbierta && <FilasEstado consulta={consultaAbierta} aviso={!atendidoAbierta} botonAtendido={botonAtendido} />}
+              />
             </div>
           </>
         ) : (

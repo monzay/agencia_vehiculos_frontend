@@ -5,35 +5,13 @@ import { Loader2, Send, Bot, User, Headset, RotateCcw, MessageCircle, Globe } fr
 import { obtenerConsulta, devolverABot } from "@/lib/api";
 import { enviarMensajePorCanal, obtenerConfigChatWeb } from "@/lib/api-chat-web";
 import { etiquetaDelMensaje, opcionesDeCanal, partesDeLaEtiqueta } from "@/lib/panel-chat-web";
-import { SelectorCanal } from "./chat-canal";
+import { CanalEnLaCaja, SelectorCanal } from "./chat-canal";
+import { FichaConsulta } from "./ficha-consulta";
+import { MiniaturaUsado } from "./miniatura-usado";
+import { quienAtiende } from "@/lib/consultas-celular";
 import { Boton } from "../ui/boton";
 import { fotosDelUsado } from "@/lib/fotos-usado";
 import { BARRA_DISCRETA } from "@/lib/barra-discreta";
-
-// Miniatura de una foto del usado; al tocarla se abre en grande en otra pestaña.
-// Si la URL firmada venció (o no carga) se muestra un recuadro neutro del mismo tamaño.
-function MiniaturaUsado({ url, n }) {
-  const [fallo, setFallo] = useState(false);
-  if (fallo) {
-    return (
-      <span className="flex h-16 w-16 items-center justify-center rounded-md border border-border bg-secondary/40 text-[10px] text-muted-foreground text-center">
-        Foto {n} no disponible
-      </span>
-    );
-  }
-  return (
-    <a href={url} target="_blank" rel="noopener noreferrer" title={`Ver la foto del usado ${n} en grande`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={url}
-        alt={`Foto del usado ${n}`}
-        loading="lazy"
-        onError={() => setFallo(true)}
-        className="h-16 w-16 rounded-md border border-border object-cover"
-      />
-    </a>
-  );
-}
 
 // Cada cuánto se repregunta el chat mientras está abierto, para ver llegar al cliente en vivo.
 const POLL_MS = 4000;
@@ -175,7 +153,9 @@ function Burbuja({ m }) {
 
 // Chat completo de una consulta + panel para intervenir: responder desde acá pausa el bot
 // (toma la conversación); "Devolver al bot" lo reactiva. Se refresca solo por polling.
-export function ChatConsulta({ sesionId, rol }) {
+// En el celular, `fichaAbierta` muestra la ficha a pantalla completa: `heroeFicha` y `filasEstado` los arma Consultas
+// (tiene la consulta y sus acciones) y acá se les suma lo que trae el detalle de la charla.
+export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFicha, heroeFicha, filasEstado }) {
   const [detalle, setDetalle] = useState(null);
   const [error, setError] = useState(null);
   const [texto, setTexto] = useState("");
@@ -278,32 +258,35 @@ export function ChatConsulta({ sesionId, rol }) {
 
   const { chat = [], respuestas = [], botPausado } = detalle;
   const fotosUsado = fotosDelUsado(detalle);
+  const atiende = quienAtiende(botPausado);
 
   return (
     <div className="flex h-full min-h-0">
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       {/* Lo que el bot ya averiguó (respuestas estructuradas). Con scroll propio: el chat es lo principal. */}
       {!columnaDatos && (respuestas.length > 0 || fotosUsado.length > 0) && (
-        <DatosPlegables titulo={`Datos de la consulta (${respuestas.length})`}>
-          <div className={`max-h-36 overflow-y-auto px-3 pb-3 flex flex-col gap-1.5 ${BARRA_DISCRETA}`}>
-            {respuestas.map((r, i) => (
-              <p key={i} className="text-xs">
-                <span className="text-muted-foreground">{r.pregunta}: </span>
-                <span className="text-foreground font-medium">{r.respuesta}</span>
-              </p>
-            ))}
-            {fotosUsado.length > 0 && (
-              <div className="text-xs">
-                <span className="text-muted-foreground">Fotos del usado ({fotosUsado.length}): </span>
-                <div className="mt-1 flex flex-wrap gap-2">
-                  {fotosUsado.map((url, i) => (
-                    <MiniaturaUsado key={url} url={url} n={i + 1} />
-                  ))}
+        <div className="hidden md:block">
+          <DatosPlegables titulo={`Datos de la consulta (${respuestas.length})`}>
+            <div className={`max-h-36 overflow-y-auto px-3 pb-3 flex flex-col gap-1.5 ${BARRA_DISCRETA}`}>
+              {respuestas.map((r, i) => (
+                <p key={i} className="text-xs">
+                  <span className="text-muted-foreground">{r.pregunta}: </span>
+                  <span className="text-foreground font-medium">{r.respuesta}</span>
+                </p>
+              ))}
+              {fotosUsado.length > 0 && (
+                <div className="text-xs">
+                  <span className="text-muted-foreground">Fotos del usado ({fotosUsado.length}): </span>
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {fotosUsado.map((url, i) => (
+                      <MiniaturaUsado key={url} url={url} n={i + 1} />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        </DatosPlegables>
+              )}
+            </div>
+          </DatosPlegables>
+        </div>
       )}
 
       {/* Hilo del chat, con el fondo de WhatsApp */}
@@ -318,52 +301,56 @@ export function ChatConsulta({ sesionId, rol }) {
         <div ref={finRef} />
       </div>
 
-      {/* Barra de abajo: quién maneja la charla, canal, avisos y el campo para responder */}
-      <div className="shrink-0 space-y-2 border-t border-border bg-card px-3 py-2">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
+      {/* Barra de abajo: quién maneja la charla, canal, avisos y el campo para responder.
+          En el celular: una línea fina, y el canal pasa a ser un botón dentro de la caja de texto. */}
+      <div className="relative shrink-0 bg-[#0b141a] px-3 py-1.5 md:space-y-2 md:border-t md:border-border md:bg-card md:py-2">
+        <div className="flex flex-wrap items-center justify-center gap-2 md:justify-between">
           <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${botPausado ? "text-emerald-600" : "text-muted-foreground"}`}>
-            {botPausado ? (
-              <><Headset className="w-3.5 h-3.5" /> La estás atendiendo vos (el bot está en pausa)</>
-            ) : (
-              <><Bot className="w-3.5 h-3.5" /> La atiende el bot</>
-            )}
+            {botPausado ? <Headset className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
+            {atiende.linea}
+            {botPausado && <span className="hidden md:inline"> (el bot está en pausa)</span>}
           </span>
           {botPausado && (
-            <Boton variante="secundario" tamano="sm" onClick={devolver}>
+            <Boton variante="secundario" tamano="sm" className="max-md:min-h-10" onClick={devolver}>
               <RotateCcw className="w-3.5 h-3.5" /> Devolver al bot
             </Boton>
           )}
         </div>
 
-        <SelectorCanal canal={canal} onCanal={setCanal} opciones={opciones} />
+        <div className="hidden md:block">
+          <SelectorCanal canal={canal} onCanal={setCanal} opciones={opciones} />
+        </div>
 
         {/* Regiones siempre montadas: los lectores de pantalla anuncian el texto cuando cambia */}
         <div role="status">
           {advertencia && (
-            <p className="text-xs text-amber-600 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">{advertencia}</p>
+            <p className="mb-1.5 text-xs text-amber-600 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2 md:mb-0">{advertencia}</p>
           )}
         </div>
-        <div role="status">{aviso && <p className="text-xs text-muted-foreground">{aviso}</p>}</div>
+        <div role="status">{aviso && <p className="mb-1.5 text-xs text-muted-foreground md:mb-0">{aviso}</p>}</div>
 
         {/* La web no depende de la ventana de 24 h; solo WhatsApp la necesita (y eso ya lo marca el selector) */}
-        <form onSubmit={enviar} className="flex items-end gap-2">
-          <textarea
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                enviar(e);
-              }
-            }}
-            rows={1}
-            maxLength={MAX_TEXTO}
-            ref={textareaRef}
-            readOnly={enviando}
-            title="Enter envía, Shift+Enter nueva línea"
-            placeholder="Escribí tu respuesta…"
-            className="max-h-32 min-h-11 flex-1 resize-none rounded-3xl border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-          />
+        <form onSubmit={enviar} className="mt-1 flex items-end gap-2 md:mt-0">
+          <div className="flex min-w-0 flex-1 items-end gap-1 rounded-3xl bg-[#1f2c34] pl-1 focus-within:ring-2 focus-within:ring-emerald-500/40 md:contents">
+            <CanalEnLaCaja canal={canal} onCanal={setCanal} opciones={opciones} />
+            <textarea
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  enviar(e);
+                }
+              }}
+              rows={1}
+              maxLength={MAX_TEXTO}
+              ref={textareaRef}
+              readOnly={enviando}
+              title="Enter envía, Shift+Enter nueva línea"
+              placeholder="Escribí tu respuesta…"
+              className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-3xl bg-transparent px-2 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none md:border md:border-border md:bg-secondary md:px-4 md:focus:ring-2 md:focus:ring-emerald-500/40"
+            />
+          </div>
           <button
             type="submit"
             aria-label="Enviar"
@@ -373,10 +360,20 @@ export function ChatConsulta({ sesionId, rol }) {
             {enviando ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
           </button>
         </form>
-        {accionError && <p role="alert" className="text-xs text-destructive">{accionError}</p>}
+        {accionError && <p role="alert" className="mt-1 text-xs text-destructive md:mt-0">{accionError}</p>}
       </div>
     </div>
     {columnaDatos && <PanelDatos respuestas={respuestas} fotosUsado={fotosUsado} />}
+    {fichaAbierta && (
+      <FichaConsulta
+        heroe={heroeFicha}
+        filasEstado={filasEstado}
+        botPausado={botPausado}
+        respuestas={respuestas}
+        fotosUsado={fotosUsado}
+        onCerrar={onCerrarFicha}
+      />
+    )}
     </div>
   );
 }

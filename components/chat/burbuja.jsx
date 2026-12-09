@@ -31,20 +31,17 @@ function TextoConEnlaces({ texto }) {
  * Una burbuja. El texto del mensaje siempre se muestra como texto, nunca como HTML. Solo en los mensajes de José y
  * del asesor, las direcciones del catálogo de la agencia son enlaces (el `href` lo arma `lib/chat-enlaces.js`).
  * `estado`: "enviando" | "enviado" | "error" para los mensajes del cliente que todavía no volvieron del servidor.
- * `conCola`: primera burbuja de la tanda del mismo autor.
+ * `conCola`: primera burbuja de la tanda del mismo lado (cliente o agencia).
  */
 export function Burbuja({ mensaje, estado, alReintentar, conCola = false }) {
   const esCliente = mensaje.autor === "cliente";
-  const esAsesor = mensaje.autor === "asesor";
   const lado = esCliente ? "self-end bg-[#144d37]" : "self-start bg-[#242626]";
   const esquinaDeLaCola = conCola ? (esCliente ? "rounded-tr-none" : "rounded-tl-none") : "";
   const hora = mensaje.hora && horaCorta(mensaje.hora);
   return (
     <li className={`relative flex max-w-[80%] flex-col rounded-2xl px-2.5 py-1.5 text-base leading-snug text-white ${lado} ${esquinaDeLaCola} ${conCola ? "mt-2" : ""}`}>
       {conCola && <Cola esCliente={esCliente} />}
-      {esAsesor && <span className="mb-0.5 text-xs font-semibold text-[#21c063]">Asesor de Ortega Automotores</span>}
-      {esCliente && <span className="sr-only">Vos:</span>}
-      {!esCliente && !esAsesor && <span className="sr-only">José:</span>}
+      <span className="sr-only">{esCliente ? "Vos:" : "Ortega Automotores:"}</span>
       <FotosDelAuto fotos={mensaje.fotos} />
       <div className="relative">
         <p className="whitespace-pre-wrap break-words">

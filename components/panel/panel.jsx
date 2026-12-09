@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import {
   obtenerMe,
+  logout,
   obtenerResumenLeads,
   obtenerAsesores,
   obtenerVehiculosAdmin,
@@ -17,7 +18,8 @@ import {
   marcarSeccionVista,
   getToken,
 } from "@/lib/api";
-import { BarraLateral } from "./barra-lateral";
+import { BarraLateral, seccionesPermitidas } from "./barra-lateral";
+import { destinoDeVolver } from "@/lib/consultas-lista";
 import { Encabezado } from "./encabezado";
 import { SeccionResumen } from "./secciones/resumen";
 import { SeccionConsultas } from "./secciones/consultas";
@@ -42,7 +44,9 @@ const SECCIONES_CON_NOVEDADES = ["consultas", "clientes", "financiacion", "descu
 // Telegram: entra directo a Consultas con esa consulta ya abierta.
 export function Panel({ consultaId = null }) {
   const router = useRouter();
-  const [seccionElegida, setSeccion] = useState(consultaId ? "consultas" : "resumen");
+  const [seccionElegida, setSeccionElegida] = useState(consultaId ? "consultas" : "resumen");
+  // La sección de la que se vino: "Volver" de Consultas (pantalla completa) lleva ahí.
+  const [seccionAnterior, setSeccionAnterior] = useState(null);
   const [colapsada, setColapsada] = useState(false);
   const [menuMovil, setMenuMovil] = useState(false); // drawer del sidebar en móvil
   const [busqueda, setBusqueda] = useState("");
@@ -78,6 +82,13 @@ export function Panel({ consultaId = null }) {
   const esAdmin = usuario?.rol === "admin";
   // Clientes es solo del admin: si un asesor llega con esa sección elegida, cae en Resumen.
   const seccion = seccionElegida === "clientes" && !esAdmin ? "resumen" : seccionElegida;
+
+  const setSeccion = (nueva) => {
+    if (nueva !== seccion) setSeccionAnterior(seccion);
+    setSeccionElegida(nueva);
+  };
+  const destinoVolver = destinoDeVolver({ anterior: seccionAnterior, permitidas: seccionesPermitidas(esAdmin) });
+  const pantallaCompleta = seccion === "consultas";
 
   // Abre el legajo de una parte de pago: la piden Señas y Financiación.
   const abrirParteDePago = (id) => {
@@ -187,7 +198,7 @@ export function Panel({ consultaId = null }) {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      <BarraLateral
+      {!pantallaCompleta && <BarraLateral
         seccion={seccion}
         onSeccion={(s) => {
           setSeccion(s);
@@ -201,10 +212,10 @@ export function Panel({ consultaId = null }) {
         abierta={menuMovil}
         onCerrar={() => setMenuMovil(false)}
         novedades={novedades}
-      />
+      />}
 
       {/* Backdrop del drawer en móvil */}
-      {menuMovil && (
+      {menuMovil && !pantallaCompleta && (
         <div
           className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"
           onClick={() => setMenuMovil(false)}
@@ -212,8 +223,8 @@ export function Panel({ consultaId = null }) {
         />
       )}
 
-      <div className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ml-0 ${colapsada ? "lg:ml-[72px]" : "lg:ml-[240px]"}`}>
-        <Encabezado
+      <div className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ml-0 ${pantallaCompleta ? "" : colapsada ? "lg:ml-[72px]" : "lg:ml-[240px]"}`}>
+        {!pantallaCompleta && <Encabezado
           seccion={seccion}
           busqueda={busqueda}
           onBusqueda={setBusqueda}
@@ -221,7 +232,7 @@ export function Panel({ consultaId = null }) {
           cargando={cargando}
           usuario={usuario}
           onAbrirMenu={() => setMenuMovil(true)}
-        />
+        />}
 
         <main className={seccion === "consultas" ? "flex-1 overflow-hidden" : "flex-1 p-4 sm:p-6 overflow-auto"}>
           {error && (
@@ -237,6 +248,11 @@ export function Panel({ consultaId = null }) {
               {seccion === "consultas" && (
                 <SeccionConsultas
                   busqueda={busqueda}
+                  onBusqueda={setBusqueda}
+                  onActualizar={cargar}
+                  cargando={cargando}
+                  onVolver={destinoVolver ? () => setSeccion(destinoVolver) : undefined}
+                  onCerrarSesion={logout}
                   nuevoDesde={nuevoDesde.consultas}
                   abrirId={consultaId}
                   rol={usuario?.rol}

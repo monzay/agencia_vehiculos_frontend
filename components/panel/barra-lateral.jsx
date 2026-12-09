@@ -39,6 +39,11 @@ const items = [
   { id: "configuracion", label: "Configuración", icon: Settings, soloAdmin: true },
 ];
 
+/** Ids de las secciones que el rol ve en el menú. */
+export function seccionesPermitidas(esAdmin) {
+  return items.filter((it) => !it.cerrada && (!it.soloAdmin || esAdmin)).map((it) => it.id);
+}
+
 // `novedades` = { [id de sección]: cantidad } → badge rojo en el ítem.
 export function BarraLateral({ seccion, onSeccion, colapsada, onColapsar, esAdmin, abierta = false, onCerrar, novedades = {} }) {
   const visibles = items.filter((it) => !it.cerrada && (!it.soloAdmin || esAdmin));

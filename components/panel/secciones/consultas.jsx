@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  Car, Tag, UserCheck, Loader2, CheckCircle2, Circle, BellRing, Landmark, ArrowRight, MessageCircle, ChevronLeft,
+  Car, Tag, UserCheck, Loader2, CheckCircle2, Circle, BellRing, Landmark, ArrowRight, MessageCircle, ChevronLeft, ArrowLeft, RefreshCw, LogOut, Search, X,
 } from "lucide-react";
 import { urlWhatsAppCliente } from "@/lib/constantes";
 import { fechaDeConsulta } from "@/lib/fecha-consulta";
@@ -233,9 +233,55 @@ function CabeceraCharla({ consulta, whatsapp, atendido, botonAtendido, onVolver,
   );
 }
 
+const clasesIcono = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500";
+
+// Cabecera de la columna de la lista, como la de WhatsApp Desktop: Volver, título y acciones.
+function CabeceraLista({ onVolver, onActualizar, cargando, onCerrarSesion }) {
+  return (
+    <header className="flex h-[60px] shrink-0 items-center gap-1 border-b border-border bg-secondary/40 px-2">
+      {onVolver && (
+        <button type="button" onClick={onVolver} className={clasesIcono} aria-label="Volver">
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+      )}
+      <h1 className="min-w-0 flex-1 truncate px-2 text-lg font-semibold tracking-tight text-foreground">Consultas</h1>
+      <button type="button" onClick={onActualizar} className={clasesIcono} aria-label="Actualizar" title="Actualizar">
+        <RefreshCw className={cn("h-5 w-5", cargando && "animate-spin")} />
+      </button>
+      <button type="button" onClick={onCerrarSesion} className={clasesIcono} aria-label="Cerrar sesión" title="Cerrar sesión">
+        <LogOut className="h-5 w-5" />
+      </button>
+    </header>
+  );
+}
+
+// Buscador de la lista, estilo "Buscar un chat" de WhatsApp.
+function BuscadorDeChats({ valor, onCambio }) {
+  return (
+    <div className="relative flex items-center">
+      <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+      <input
+        type="text"
+        value={valor}
+        onChange={(e) => onCambio(e.target.value)}
+        placeholder="Buscar…"
+        className="h-9 w-full rounded-full border border-border bg-secondary pl-9 pr-9 text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+      />
+      {valor && (
+        <button type="button" onClick={() => onCambio("")} className="absolute right-3 text-muted-foreground hover:text-foreground" title="Limpiar búsqueda">
+          <X className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 // `onAvanzar(sesionId)`: abre el menú de operaciones. `onVerAvance(avance)`: lleva a
 // lo que nació de la consulta. Los dos llegan solo si es admin.
-export function SeccionConsultas({ busqueda, nuevoDesde = null, abrirId = null, rol, onAvanzar, onVerAvance }) {
+export function SeccionConsultas({
+  busqueda, onBusqueda, onActualizar, cargando = false, onVolver, onCerrarSesion,
+  nuevoDesde = null, abrirId = null, rol, onAvanzar, onVerAvance,
+}) {
   // Consulta "nueva": iniciada después de la última revisión del usuario (nuevoDesde).
   const esNueva = (c) => Boolean(nuevoDesde && c.hora && new Date(c.hora) > new Date(nuevoDesde));
 
@@ -308,10 +354,12 @@ export function SeccionConsultas({ busqueda, nuevoDesde = null, abrirId = null, 
   const charlaEnCelular = vistaMovil({ abiertaId: consultaAbiertaId }) === "charla";
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0">
+    <div className="flex h-dvh min-h-0">
       {/* Izquierda: la lista (en el celular, la pantalla entera) */}
       <div className="flex min-h-0 w-full flex-col md:w-[400px] md:shrink-0 md:border-r md:border-border">
+        <CabeceraLista onVolver={onVolver} onActualizar={onActualizar} cargando={cargando} onCerrarSesion={onCerrarSesion} />
         <div className="shrink-0 space-y-2 border-b border-border px-3 py-3">
+          <BuscadorDeChats valor={busqueda} onCambio={onBusqueda} />
           <Chips opciones={FILTRO_CLASIF} valor={clasif} onCambio={setClasif} />
           {!cargandoInicial && (
             <p className="text-xs text-muted-foreground">

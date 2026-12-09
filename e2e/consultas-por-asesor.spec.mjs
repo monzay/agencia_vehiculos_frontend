@@ -86,6 +86,7 @@ test("un asesor ve solo sus consultas y no tiene la sección Clientes", async ({
   await expect(consulta(page, "consulta de A").first()).toBeVisible();
   await expect(consulta(page, "consulta de B")).toHaveCount(0);
   await expect(consulta(page, "consulta sin asignar")).toHaveCount(0);
+  await page.getByRole("button", { name: "Volver" }).click();
   await expect(page.locator("aside").getByText("Clientes", { exact: true })).toHaveCount(0);
 });
 
@@ -95,5 +96,6 @@ test("el admin ve las consultas de todos los asesores y las sin asignar", async 
   await expect(consulta(page, "consulta de A").first()).toBeVisible();
   await expect(consulta(page, "consulta de B").first()).toBeVisible();
   await expect(consulta(page, "consulta sin asignar").first()).toBeVisible();
+  await page.getByRole("button", { name: "Volver" }).click();
   await expect(page.locator("aside").getByText("Clientes", { exact: true })).toBeVisible();
 });

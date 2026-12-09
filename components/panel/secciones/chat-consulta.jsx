@@ -262,7 +262,8 @@ export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFich
 
   return (
     <div className="flex h-full min-h-0">
-    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+    {/* Con la ficha abierta (diálogo modal) el resto queda inerte: el foco no puede salir de ella. */}
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col" inert={fichaAbierta}>
       {/* Lo que el bot ya averiguó (respuestas estructuradas). Con scroll propio: el chat es lo principal. */}
       {!columnaDatos && (respuestas.length > 0 || fotosUsado.length > 0) && (
         <div className="hidden md:block">

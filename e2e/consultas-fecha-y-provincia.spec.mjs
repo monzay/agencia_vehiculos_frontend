@@ -128,7 +128,7 @@ test("la charla de la consulta no muestra la provincia y dice Hoy", async ({ pag
   const detalle = charla(page);
   await expect(detalle).toContainText(nombreDe("de hoy"));
   await expect(detalle).toContainText("388");
-  await expect(detalle).toContainText(new RegExp(`Hoy\b.*${horaHoy}`));
+  await expect(detalle).toContainText(new RegExp(String.raw`Hoy\b.*${horaHoy}`));
   await expect(detalle).not.toContainText("Jujuy");
 
   // El de ayer también: la cabecera dice Ayer con su hora.

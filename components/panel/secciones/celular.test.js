@@ -81,6 +81,13 @@ test("La ficha recibe los datos de la charla: el detalle se pide una sola vez", 
   assert.doesNotMatch(ficha, /obtenerConsulta/);
 });
 
+test("Con la ficha abierta, la charla y la cabecera quedan inertes: el foco no sale del diálogo", () => {
+  assert.match(chat, /<div className="flex h-full min-h-0 min-w-0 flex-1 flex-col" inert=\{fichaAbierta\}>/);
+  assert.match(cabecera, /inert=\{inactiva\}/);
+  assert.match(consultas, /inactiva=\{fichaAbierta\}/);
+  assert.match(consultas, /md:border-border" inert=\{fichaAbierta\}>/);
+});
+
 test("La barra de abajo: botón de canal dentro de la caja y selector existente sin duplicar la lógica", () => {
   assert.match(canal, /aria-haspopup/);
   assert.match(canal, /aria-expanded/);

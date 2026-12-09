@@ -60,9 +60,9 @@ function MenuMas({ accion, onAccion, onVerFicha, onActualizar }) {
 
 // Cabecera de la charla en el celular: un renglón (volver, quién es, WhatsApp y ⋮) y una línea de estado.
 // Todo lo demás está en la ficha. Desde md se usa la cabecera de escritorio.
-export function CabeceraCelular({ consulta: c, whatsapp, atendido, accion, onVolver, onAbrirFicha, onAccion, onActualizar }) {
+export function CabeceraCelular({ consulta: c, whatsapp, atendido, accion, onVolver, onAbrirFicha, onAccion, onActualizar, inactiva = false }) {
   return (
-    <div className="shrink-0 md:hidden">
+    <div className="shrink-0 md:hidden" inert={inactiva}>
       <header className="flex items-center gap-1 bg-[#1f2c34] px-1 py-1.5">
         <button type="button" onClick={onVolver} aria-label="Volver a las consultas" className={clasesIcono}>
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />

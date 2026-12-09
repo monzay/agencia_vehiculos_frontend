@@ -316,7 +316,7 @@ export function SeccionConsultas({
   return (
     <div className="flex h-dvh min-h-0">
       {/* Izquierda: la lista (en el celular, la pantalla entera) */}
-      <div className="flex min-h-0 w-full flex-col md:w-[400px] md:shrink-0 md:border-r md:border-border">
+      <div className="flex min-h-0 w-full flex-col md:w-[400px] md:shrink-0 md:border-r md:border-border" inert={fichaAbierta}>
         <CabeceraLista onVolver={onVolver} onActualizar={onActualizar} cargando={cargando} onCerrarSesion={onCerrarSesion} />
         <div className="shrink-0 space-y-2 border-b border-border px-3 py-3">
           <BuscadorDeChats valor={busqueda} onCambio={onBusqueda} />
@@ -381,6 +381,7 @@ export function SeccionConsultas({
               accion={accion}
               onVolver={volverALaLista}
               onAbrirFicha={() => setFichaDeId(consultaAbiertaId)}
+              inactiva={fichaAbierta}
               onAccion={ejecutarAccion}
               onActualizar={onActualizar}
             />

@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Loader2, Send, Bot, User, Headset, RotateCcw } from "lucide-react";
+import { Loader2, Send, Bot, User, Headset, RotateCcw, MessageCircle, Globe } from "lucide-react";
 import { obtenerConsulta, devolverABot } from "@/lib/api";
 import { enviarMensajePorCanal, obtenerConfigChatWeb } from "@/lib/api-chat-web";
-import { etiquetaDelMensaje, opcionesDeCanal } from "@/lib/panel-chat-web";
+import { etiquetaDelMensaje, opcionesDeCanal, partesDeLaEtiqueta } from "@/lib/panel-chat-web";
 import { SelectorCanal } from "./chat-canal";
 import { Boton } from "../ui/boton";
 import { fotosDelUsado } from "@/lib/fotos-usado";
@@ -41,10 +41,45 @@ const MAX_TEXTO = 4096;
 // Estilo de la burbuja según quién escribió (WhatsApp oscuro): el cliente a la izquierda; el bot y el
 // asesor a la derecha (los dos "nuestros"), el asesor con una franja a la izquierda y su ícono.
 const AUTOR = {
-  cliente: { icono: User, derecha: false, clase: "bg-[#202c33]", etiqueta: "text-[#8696a0]" },
-  bot: { icono: Bot, derecha: true, clase: "bg-[#005c4b]", etiqueta: "text-emerald-100/70" },
-  humano: { icono: Headset, derecha: true, clase: "bg-[#025144] border-l-4 border-emerald-300/70", etiqueta: "text-emerald-100/70" },
+  cliente: { derecha: false, clase: "bg-[#202c33]", etiqueta: "text-[#8696a0]" },
+  bot: { derecha: true, clase: "bg-[#005c4b]", etiqueta: "text-emerald-100/70" },
+  humano: { derecha: true, clase: "bg-[#025144] border-l-4 border-emerald-300/70", etiqueta: "text-emerald-100/70" },
 };
+
+// Quién lo mandó (color e ícono propios; todos con contraste AA sobre su burbuja) y por dónde llegó (pastilla).
+// La pastilla va sobre un fondo oscuro porque un tinte del color del canal no llega a AA sobre las burbujas verdes.
+const QUIEN = {
+  cliente: { icono: User, color: "text-[#c4a5ff]" },
+  jose: { icono: Bot, color: "text-[#7fd4ff]" },
+  asesor: { icono: Headset, color: "text-[#ffb02e]" },
+};
+const POR_DONDE = {
+  whatsapp: { icono: MessageCircle, clase: "border-[#25d366]/40 bg-[#0b141a]/70 text-[#25d366]" },
+  web: { icono: Globe, clase: "border-sky-400/40 bg-[#0b141a]/70 text-sky-300" },
+};
+
+function EtiquetaDelMensaje({ m }) {
+  const { autor, nombreAutor, nombre, canal, nombreCanal } = partesDeLaEtiqueta(m);
+  const quien = QUIEN[autor];
+  const porDonde = POR_DONDE[canal];
+  const IconoQuien = quien.icono;
+  const IconoCanal = porDonde.icono;
+  return (
+    <>
+      <span className="sr-only">{etiquetaDelMensaje(m)}</span>
+      <span aria-hidden="true" className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className={`flex items-center gap-1.5 text-[13px] font-bold ${quien.color}`}>
+          <IconoQuien className="h-3.5 w-3.5" />
+          {nombre ? `${nombreAutor} · ${nombre}` : nombreAutor}
+        </span>
+        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${porDonde.clase}`}>
+          <IconoCanal className="h-3 w-3" />
+          {nombreCanal}
+        </span>
+      </span>
+    </>
+  );
+}
 
 // true en pantallas md+ (en el servidor y en la hidratación vale false: arranca plegado).
 const CONSULTA_ANCHA = "(min-width: 768px)";
@@ -84,13 +119,10 @@ function hora(iso) {
 
 function Burbuja({ m }) {
   const info = AUTOR[m.autor] ?? AUTOR.cliente;
-  const Icono = info.icono;
   return (
     <div className={`flex ${info.derecha ? "justify-end" : "justify-start"}`}>
       <div className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-[#e9edef] shadow-sm md:max-w-[70%] ${info.clase}`}>
-        <span className={`mb-0.5 flex items-center gap-1.5 text-[10px] uppercase tracking-wide ${info.etiqueta}`}>
-          <Icono className="w-3 h-3" /> {etiquetaDelMensaje(m)}
-        </span>
+        <EtiquetaDelMensaje m={m} />
         <p className="text-sm whitespace-pre-wrap break-words">{m.mensaje}</p>
         <span className={`mt-0.5 block text-right text-[10px] ${info.etiqueta}`}>{hora(m.fecha)}</span>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Loader2, Send, Bot, User, Headset, RotateCcw } from "lucide-react";
 import { obtenerConsulta, devolverABot } from "@/lib/api";
 import { enviarMensajePorCanal, obtenerConfigChatWeb } from "@/lib/api-chat-web";
@@ -45,6 +45,33 @@ const AUTOR = {
   bot: { icono: Bot, derecha: true, clase: "bg-[#005c4b]", etiqueta: "text-emerald-100/70" },
   humano: { icono: Headset, derecha: true, clase: "bg-[#025144] border-l-4 border-emerald-300/70", etiqueta: "text-emerald-100/70" },
 };
+
+// true en pantallas md+ (en el servidor y en la hidratación vale false: arranca plegado).
+const CONSULTA_ANCHA = "(min-width: 768px)";
+function suscribirAncho(cb) {
+  const mq = window.matchMedia(CONSULTA_ANCHA);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+const esAncha = () => window.matchMedia(CONSULTA_ANCHA).matches;
+const esAnchaServidor = () => false;
+
+// "Datos de la consulta": plegado en el celular, abierto en md+. El usuario lo puede tocar igual.
+function DatosPlegables({ children, titulo }) {
+  const ancha = useSyncExternalStore(suscribirAncho, esAncha, esAnchaServidor);
+  return (
+    <details
+      key={ancha ? "ancha" : "angosta"}
+      open={ancha}
+      className="shrink-0 border-b border-border bg-card/50"
+    >
+      <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        {titulo}
+      </summary>
+      {children}
+    </details>
+  );
+}
 
 function hora(iso) {
   if (!iso) return "";
@@ -180,10 +207,7 @@ export function ChatConsulta({ sesionId, rol }) {
     <div className="flex h-full min-h-0 flex-col">
       {/* Lo que el bot ya averiguó (respuestas estructuradas). Con scroll propio: el chat es lo principal. */}
       {(respuestas.length > 0 || fotosUsado.length > 0) && (
-        <details open className="shrink-0 border-b border-border bg-card/50">
-          <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Datos de la consulta ({respuestas.length})
-          </summary>
+        <DatosPlegables titulo={`Datos de la consulta (${respuestas.length})`}>
           <div className="max-h-36 overflow-y-auto px-3 pb-3 flex flex-col gap-1.5">
             {respuestas.map((r, i) => (
               <p key={i} className="text-xs">
@@ -202,7 +226,7 @@ export function ChatConsulta({ sesionId, rol }) {
               </div>
             )}
           </div>
-        </details>
+        </DatosPlegables>
       )}
 
       {/* Hilo del chat, con el fondo de WhatsApp */}

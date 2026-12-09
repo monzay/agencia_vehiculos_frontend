@@ -230,8 +230,9 @@ export function Panel({ consultaId = null }) {
             </div>
           )}
 
+          {/* Consultas va sin animación: con fill-mode forwards el transform queda y el `fixed` de la charla en el celular se ancla al contenedor, no a la pantalla. */}
           {!error && (
-            <div key={seccion} className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div key={seccion} className={seccion === "consultas" ? "" : "animate-in fade-in slide-in-from-bottom-4 duration-500"}>
               {seccion === "resumen" && <SeccionResumen resumen={resumen} />}
               {seccion === "consultas" && (
                 <SeccionConsultas

@@ -77,7 +77,8 @@ async function abrirConsultas(page, token) {
   await page.getByPlaceholder("Buscar…").fill(SELLO);
 }
 
-const consulta = (page, sufijo) => page.getByText(nombreDe(sufijo), { exact: true });
+// La fila de la lista (li); el nombre va junto al teléfono, por eso no es texto exacto.
+const consulta = (page, sufijo) => page.getByRole("listitem").filter({ hasText: nombreDe(sufijo) });
 
 test("un asesor ve solo sus consultas y no tiene la sección Clientes", async ({ page }) => {
   await abrirConsultas(page, tokenAsesorA);

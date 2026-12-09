@@ -98,7 +98,7 @@ async function abrirSeccion(page, nombre) {
 
 test("si consulta desde el teléfono de la madre y viene otra persona, la consulta queda con su nombre y su DNI", async ({ page }) => {
   await abrirSeccion(page, "Consultas");
-  await page.getByRole("row", { name: new RegExp(MADRE) }).click();
+  await page.getByRole("listitem").filter({ hasText: MADRE }).getByRole("button", { name: new RegExp(MADRE) }).click();
   await page.getByRole("button", { name: "Avanzar" }).click();
   await page.getByRole("button", { name: /^Venta al contado / }).click();
 
@@ -118,5 +118,5 @@ test("si consulta desde el teléfono de la madre y viene otra persona, la consul
   expect(await prisma.clientes.count({ where: { telefono: TELEFONO } })).toBe(1);
 
   await abrirSeccion(page, "Consultas");
-  await expect(page.getByRole("row", { name: new RegExp(PEDRO) })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: PEDRO })).toBeVisible();
 });

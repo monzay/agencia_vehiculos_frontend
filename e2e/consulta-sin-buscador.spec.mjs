@@ -103,7 +103,7 @@ const tarjeta = (page, operacion) => page.getByRole("button", { name: new RegExp
 for (const { titulo, operacion, etiquetaNombre, etiquetaDni } of DESDE_CONSULTA) {
   test(titulo, async ({ page }) => {
     await abrirSeccion(page, "Consultas");
-    await page.getByRole("row", { name: new RegExp(NOMBRE) }).click();
+    await page.getByRole("listitem").filter({ hasText: NOMBRE }).getByRole("button", { name: new RegExp(NOMBRE) }).click();
     await page.getByRole("button", { name: "Avanzar" }).click();
     await tarjeta(page, operacion).click();
 

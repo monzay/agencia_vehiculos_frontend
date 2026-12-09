@@ -85,36 +85,25 @@ async function abrirConsultas(page) {
   await page.getByPlaceholder("Buscar…").fill(SELLO);
 }
 
-const fila = (page, sufijo) => page.locator("tr").filter({ hasText: nombreDe(sufijo) });
-const tarjetaMovil = (page, sufijo) => page.locator('div[class~="md:hidden"] > div').filter({ hasText: nombreDe(sufijo) });
+// Fila de la lista (li); el botón con el nombre de la persona abre la charla, que es la section de la derecha.
+const fila = (page, sufijo) => page.getByRole("listitem").filter({ hasText: nombreDe(sufijo) });
+const abrirFila = (page, sufijo) => fila(page, sufijo).getByRole("button", { name: new RegExp(nombreDe(sufijo)) }).click();
+const charla = (page) => page.getByRole("region", { name: "Charla" });
 
-test("la lista muestra Hoy y Ayer con la hora abajo", async ({ page }) => {
+test("la lista muestra la hora de hoy, Ayer y la fecha de las antiguas", async ({ page }) => {
   await abrirConsultas(page);
 
-  const hoy = fila(page, "de hoy");
-  await expect(hoy).toBeVisible();
-  await expect(hoy.getByText("Hoy", { exact: true })).toBeVisible();
-  await expect(hoy.getByText(horaHoy, { exact: true })).toBeVisible();
+  // Hoy: solo hh:mm (horaDeLaFila); la fecha y los segundos están en la cabecera de la charla.
+  await expect(fila(page, "de hoy")).toBeVisible();
+  await expect(fila(page, "de hoy").getByText(horaHoy.slice(0, 5), { exact: true })).toBeVisible();
+  await expect(fila(page, "de ayer").getByText("Ayer", { exact: true })).toBeVisible();
+  await expect(fila(page, "antigua").getByText("20/11/2026", { exact: true })).toBeVisible();
 
-  const ayer = fila(page, "de ayer");
-  await expect(ayer.getByText("Ayer", { exact: true })).toBeVisible();
-  await expect(ayer.getByText("23:50:00", { exact: true })).toBeVisible();
-
-  const antigua = fila(page, "antigua");
-  await expect(antigua.getByText("20/11/2026", { exact: true })).toBeVisible();
-  await expect(antigua.getByText("10:30:15", { exact: true })).toBeVisible();
-
-  // La hora va debajo de la fecha, en la misma celda.
-  const celda = hoy.locator("td").filter({ hasText: "Hoy" });
-  const cajaFecha = await celda.getByText("Hoy", { exact: true }).boundingBox();
-  const cajaHora = await celda.getByText(horaHoy, { exact: true }).boundingBox();
-  expect(cajaHora.y).toBeGreaterThan(cajaFecha.y);
-
-  // En el celular, Hoy y Ayer también, con la hora al lado.
+  // En el celular la lista es la misma.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(tarjetaMovil(page, "de hoy")).toContainText(new RegExp(`Hoy\\s*${horaHoy}`));
-  await expect(tarjetaMovil(page, "de ayer")).toContainText(/Ayer\s*23:50:00/);
-  await expect(tarjetaMovil(page, "antigua")).toContainText(/20\/11\/2026\s*10:30:15/);
+  await expect(fila(page, "de hoy").getByText(horaHoy.slice(0, 5), { exact: true })).toBeVisible();
+  await expect(fila(page, "de ayer").getByText("Ayer", { exact: true })).toBeVisible();
+  await expect(fila(page, "antigua").getByText("20/11/2026", { exact: true })).toBeVisible();
 });
 
 test("la lista de consultas no muestra la provincia del número, en la computadora ni en el celular", async ({ page }) => {
@@ -122,33 +111,29 @@ test("la lista de consultas no muestra la provincia del número, en la computado
 
   await expect(fila(page, "de hoy")).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Provincia" })).toHaveCount(0);
-  await expect(page.locator("table")).not.toContainText("Jujuy");
-  await expect(page.locator("table")).toContainText("388"); // el teléfono sigue
+  await expect(fila(page, "de hoy")).not.toContainText("Jujuy");
+  await expect(fila(page, "de hoy")).toContainText("388"); // el teléfono sigue
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const tarjeta = tarjetaMovil(page, "de hoy");
+  const tarjeta = fila(page, "de hoy");
   await expect(tarjeta).toBeVisible();
   await expect(tarjeta).not.toContainText("Jujuy");
   await expect(tarjeta).toContainText("388");
 });
 
-test("el detalle de la consulta no muestra la provincia y dice Hoy", async ({ page }) => {
+test("la charla de la consulta no muestra la provincia y dice Hoy", async ({ page }) => {
   await abrirConsultas(page);
-  await fila(page, "de hoy").click();
+  await abrirFila(page, "de hoy");
 
-  const detalle = page.getByRole("dialog");
-  await expect(detalle).toBeVisible();
+  const detalle = charla(page);
   await expect(detalle).toContainText(nombreDe("de hoy"));
   await expect(detalle).toContainText("388");
-  await expect(detalle).toContainText(new RegExp(`Hoy\\b.*${horaHoy}`));
+  await expect(detalle).toContainText(new RegExp(`Hoy\b.*${horaHoy}`));
   await expect(detalle).not.toContainText("Jujuy");
 
-  // El de ayer también: dice Ayer con su hora.
-  await detalle.getByRole("button", { name: "Cerrar" }).click();
-  await expect(detalle).toHaveCount(0);
-  await fila(page, "de ayer").click();
-  const detalleAyer = page.getByRole("dialog");
-  await expect(detalleAyer).toContainText(nombreDe("de ayer"));
-  await expect(detalleAyer).toContainText(/Ayer.*23:50:00/);
-  await expect(detalleAyer).not.toContainText("Jujuy");
+  // El de ayer también: la cabecera dice Ayer con su hora.
+  await abrirFila(page, "de ayer");
+  await expect(detalle).toContainText(nombreDe("de ayer"));
+  await expect(detalle).toContainText(/Ayer.*23:50:00/);
+  await expect(detalle).not.toContainText("Jujuy");
 });

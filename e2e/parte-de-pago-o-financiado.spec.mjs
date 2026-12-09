@@ -102,7 +102,7 @@ const tituloDelFormulario = (page) => page.getByRole("heading", { name: TITULO_F
 
 test("desde una consulta sin usado trae el anticipo y crea el trámite", async ({ page }) => {
   await abrirSeccion(page, "Consultas");
-  await page.getByRole("row", { name: new RegExp(NOMBRE) }).click();
+  await page.getByRole("listitem").filter({ hasText: NOMBRE }).getByRole("button", { name: new RegExp(NOMBRE) }).click();
   await page.getByRole("button", { name: "Avanzar" }).click();
   await elegirOpcion(page);
 
@@ -126,7 +126,7 @@ test("desde una consulta sin usado trae el anticipo y crea el trámite", async (
 
 test("el trámite se crea sin aviso de dominio y el boleto pide dominio, motor y chasis", async ({ page }) => {
   await abrirSeccion(page, "Consultas");
-  await page.getByRole("row", { name: new RegExp(NOMBRE) }).click();
+  await page.getByRole("listitem").filter({ hasText: NOMBRE }).getByRole("button", { name: new RegExp(NOMBRE) }).click();
   await page.getByRole("button", { name: "Avanzar" }).click();
   await elegirOpcion(page);
 

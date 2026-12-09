@@ -13,6 +13,7 @@ import { combinadorClases as cn } from "@/lib/utilidades";
 import { Boton, clasesBoton } from "../ui/boton";
 import { Insignia } from "../ui/insignia";
 import { ChatConsulta } from "./chat-consulta";
+import { BARRA_DISCRETA } from "@/lib/barra-discreta";
 
 const PAGINA = 10; // tamaño del bloque de lazy loading
 
@@ -371,7 +372,7 @@ export function SeccionConsultas({
           )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className={`min-h-0 flex-1 overflow-y-auto ${BARRA_DISCRETA}`}>
           {cargandoInicial ? (
             <div className="flex items-center justify-center py-16 text-muted-foreground">
               <Loader2 className="w-6 h-6 animate-spin" />

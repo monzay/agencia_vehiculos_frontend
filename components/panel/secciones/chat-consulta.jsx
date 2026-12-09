@@ -8,6 +8,7 @@ import { etiquetaDelMensaje, opcionesDeCanal, partesDeLaEtiqueta } from "@/lib/p
 import { SelectorCanal } from "./chat-canal";
 import { Boton } from "../ui/boton";
 import { fotosDelUsado } from "@/lib/fotos-usado";
+import { BARRA_DISCRETA } from "@/lib/barra-discreta";
 
 // Miniatura de una foto del usado; al tocarla se abre en grande en otra pestaña.
 // Si la URL firmada venció (o no carga) se muestra un recuadro neutro del mismo tamaño.
@@ -122,7 +123,7 @@ function PanelDatos({ respuestas, fotosUsado }) {
       <h3 className="shrink-0 border-b border-border px-4 py-3 text-sm font-semibold text-foreground">
         Datos de la consulta ({respuestas.length})
       </h3>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+      <div className={`min-h-0 flex-1 overflow-y-auto px-4 py-3 ${BARRA_DISCRETA}`}>
         {vacio ? (
           <p className="text-sm text-muted-foreground">Todavía no hay datos de esta consulta</p>
         ) : (
@@ -284,7 +285,7 @@ export function ChatConsulta({ sesionId, rol }) {
       {/* Lo que el bot ya averiguó (respuestas estructuradas). Con scroll propio: el chat es lo principal. */}
       {!columnaDatos && (respuestas.length > 0 || fotosUsado.length > 0) && (
         <DatosPlegables titulo={`Datos de la consulta (${respuestas.length})`}>
-          <div className="max-h-36 overflow-y-auto px-3 pb-3 flex flex-col gap-1.5">
+          <div className={`max-h-36 overflow-y-auto px-3 pb-3 flex flex-col gap-1.5 ${BARRA_DISCRETA}`}>
             {respuestas.map((r, i) => (
               <p key={i} className="text-xs">
                 <span className="text-muted-foreground">{r.pregunta}: </span>
@@ -307,7 +308,7 @@ export function ChatConsulta({ sesionId, rol }) {
 
       {/* Hilo del chat, con el fondo de WhatsApp */}
       <div
-        className="relative min-h-0 flex-1 overflow-y-auto flex flex-col gap-1.5 bg-[#0b141a] bg-[url(/chat/fondo.svg)] px-3 py-3 md:px-[6%]"
+        className={`relative min-h-0 flex-1 overflow-y-auto flex flex-col gap-1.5 bg-[#0b141a] bg-[url(/chat/fondo.svg)] px-3 py-3 md:px-[6%] ${BARRA_DISCRETA}`}
       >
         {chat.length === 0 ? (
           <p className="text-sm text-[#8696a0] text-center py-6">Sin mensajes en esta conversación.</p>

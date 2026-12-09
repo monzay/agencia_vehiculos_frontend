@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useId, useRef, useState } from "react";
-import { Globe, MessageCircle } from "lucide-react";
+import { CircleSlash, Globe, MessageCircle } from "lucide-react";
 import { useCerrarFlotante } from "@/hooks/use-cerrar-flotante";
 import { botonDeCanal } from "@/lib/consultas-celular";
 
-// Selector Web / WhatsApp de la respuesta del asesor. Web va elegido de entrada; WhatsApp se deshabilita
-// con su motivo (el interruptor de los asesores, la ventana de 24 h o que todavía no se leyó la configuración).
+// Selector Web / WhatsApp de la respuesta del asesor. Cada canal se deshabilita con su motivo (el interruptor de los
+// asesores, la ventana de 24 h, el chat web sin configurar o que todavía no se leyó la configuración).
 export function SelectorCanal({ canal, onCanal, opciones }) {
   const id = useId();
   const idTitulo = `${id}-titulo`;
@@ -15,6 +15,7 @@ export function SelectorCanal({ canal, onCanal, opciones }) {
     { valor: "web", etiqueta: "Web", opcion: opciones.web },
     { valor: "whatsapp", etiqueta: "WhatsApp", opcion: opciones.whatsapp },
   ];
+  const motivos = [...new Set(hay.filter(({ opcion }) => !opcion.habilitado).map(({ opcion }) => opcion.motivo))];
   return (
     <div role="radiogroup" aria-labelledby={idTitulo} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
       <span id={idTitulo} className="text-muted-foreground">Canal de respuesta</span>
@@ -32,9 +33,9 @@ export function SelectorCanal({ canal, onCanal, opciones }) {
           {etiqueta}
         </label>
       ))}
-      {!opciones.whatsapp.habilitado && (
+      {motivos.length > 0 && (
         <span id={idMotivo} className="text-amber-600">
-          {opciones.whatsapp.motivo}
+          {motivos.join(". ")}
         </span>
       )}
     </div>
@@ -54,7 +55,7 @@ export function CanalEnLaCaja({ canal, onCanal, opciones }) {
     botonRef.current?.focus();
   });
   const { etiqueta, aria, tono } = botonDeCanal(canal);
-  const Icono = tono === "whatsapp" ? MessageCircle : Globe;
+  const Icono = tono === "whatsapp" ? MessageCircle : tono === "neutro" ? CircleSlash : Globe;
   return (
     <div ref={ref} className="shrink-0 self-end md:hidden">
       <button
@@ -65,7 +66,7 @@ export function CanalEnLaCaja({ canal, onCanal, opciones }) {
         aria-expanded={abierto}
         onClick={() => setAbierto((a) => !a)}
         className={`mb-0.5 inline-flex h-10 items-center gap-1 rounded-full px-3 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ${
-          tono === "whatsapp" ? "bg-[#0c2a1d] text-[#25d366]" : "bg-[#0d2330] text-[#53bdeb]"
+          tono === "whatsapp" ? "bg-[#0c2a1d] text-[#25d366]" : tono === "neutro" ? "bg-[#233138] text-[#aebac1]" : "bg-[#0d2330] text-[#53bdeb]"
         }`}
       >
         <Icono className="h-4 w-4" aria-hidden="true" />

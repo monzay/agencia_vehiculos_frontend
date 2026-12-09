@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Loader2, Send, Bot, User, Headset, RotateCcw, MessageCircle, Globe } from "lucide-react";
 import { obtenerConsulta, devolverABot } from "@/lib/api";
 import { enviarMensajePorCanal, obtenerConfigChatWeb } from "@/lib/api-chat-web";
-import { etiquetaDelMensaje, opcionesDeCanal, partesDeLaEtiqueta } from "@/lib/panel-chat-web";
+import { canalDeEntrada, etiquetaDelMensaje, opcionesDeCanal, partesDeLaEtiqueta } from "@/lib/panel-chat-web";
 import { CanalEnLaCaja, SelectorCanal } from "./chat-canal";
 import { FichaConsulta } from "./ficha-consulta";
 import { MiniaturaUsado } from "./miniatura-usado";
@@ -161,11 +161,11 @@ export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFich
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [accionError, setAccionError] = useState(null);
-  const [canal, setCanal] = useState("web");
+  // Lo que eligió el asesor; el canal que vale se deriva en el render (ver `canal`).
+  const [canalElegido, setCanalElegido] = useState(null);
   const [advertencia, setAdvertencia] = useState(null);
-  const [aviso, setAviso] = useState(null);
   // El interruptor de los asesores se lee con cada actualización: "cargando" | "lista" | "error".
-  const [configuracion, setConfiguracion] = useState({ estado: "cargando", whatsappSoloBot: false });
+  const [configuracion, setConfiguracion] = useState({ estado: "cargando", whatsappSoloBot: false, tunelDisponible: false });
   const columnaDatos = useSyncExternalStore(suscribirMuyAncho, esMuyAncha, esAnchaServidor);
   const finRef = useRef(null);
   const textareaRef = useRef(null);
@@ -182,7 +182,7 @@ export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFich
     }
     setConfiguracion(
       config.status === "fulfilled"
-        ? { estado: "lista", whatsappSoloBot: config.value.whatsappSoloBot }
+        ? { estado: "lista", whatsappSoloBot: config.value.whatsappSoloBot, tunelDisponible: Boolean(config.value.tunelDisponible) }
         : (anterior) => ({ ...anterior, estado: anterior.estado === "lista" ? "lista" : "error" }),
     );
   }, [sesionId]);
@@ -207,20 +207,22 @@ export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFich
     whatsappSoloBot: configuracion.whatsappSoloBot,
     rol,
     configuracion: configuracion.estado,
+    tunelDisponible: configuracion.tunelDisponible,
   });
-  // Si WhatsApp se deshabilitó con la opción elegida (se cerró la ventana, se prendió el interruptor), pasa a Web y se avisa.
-  if (canal === "whatsapp" && !opciones.whatsapp.habilitado) {
-    setCanal("web");
-    setAviso(`${opciones.whatsapp.motivo}. Se cambió a Web.`);
-  }
+  // El canal que vale: el que eligió el asesor si se puede usar; si no, el de entrada (WhatsApp si se puede, si no Web).
+  const eligidoVale = canalElegido && opciones[canalElegido].habilitado;
+  const canal = eligidoVale ? canalElegido : canalDeEntrada(opciones);
+  const aviso =
+    canalElegido && !eligidoVale && canal
+      ? `${opciones[canalElegido].motivo}. Se cambió a ${canal === "web" ? "Web" : "WhatsApp"}.`
+      : null;
 
   async function enviar(e) {
     e.preventDefault();
     const limpio = texto.trim();
-    if (!limpio || enviando) return;
+    if (!limpio || enviando || !canal) return;
     setEnviando(true);
     setAccionError(null);
-    setAviso(null);
     setAdvertencia(null);
     try {
       const r = await enviarMensajePorCanal(sesionId, limpio, canal);
@@ -319,7 +321,7 @@ export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFich
         </div>
 
         <div className="hidden md:block">
-          <SelectorCanal canal={canal} onCanal={setCanal} opciones={opciones} />
+          <SelectorCanal canal={canal} onCanal={setCanalElegido} opciones={opciones} />
         </div>
 
         {/* Regiones siempre montadas: los lectores de pantalla anuncian el texto cuando cambia */}
@@ -333,7 +335,7 @@ export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFich
         {/* La web no depende de la ventana de 24 h; solo WhatsApp la necesita (y eso ya lo marca el selector) */}
         <form onSubmit={enviar} className="mt-1 flex items-end gap-2 md:mt-0">
           <div className="flex min-w-0 flex-1 items-end gap-1 rounded-3xl bg-[#1f2c34] pl-1 focus-within:ring-2 focus-within:ring-emerald-500/40 md:contents">
-            <CanalEnLaCaja canal={canal} onCanal={setCanal} opciones={opciones} />
+            <CanalEnLaCaja canal={canal} onCanal={setCanalElegido} opciones={opciones} />
             <textarea
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
@@ -355,7 +357,7 @@ export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFich
           <button
             type="submit"
             aria-label="Enviar"
-            disabled={!texto.trim() || enviando}
+            disabled={!texto.trim() || enviando || !canal}
             className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#00a884] text-white transition-opacity hover:opacity-90 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300"
           >
             {enviando ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}

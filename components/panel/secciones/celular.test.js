@@ -101,6 +101,11 @@ test("La barra de abajo: botón de canal dentro de la caja y selector existente 
   assert.match(chat, /quienAtiende/);
 });
 
+test("El botón de canal tiene un estilo para el tono neutro (sin canal) y no usa el icono de Web", () => {
+  assert.match(canal, /tono === "neutro"/);
+  assert.match(canal, /Icono = tono === "whatsapp" \? MessageCircle : tono === "neutro" \? CircleSlash : Globe/);
+});
+
 test("Los datos plegables no se muestran en el celular", () => {
   assert.match(chat, /<DatosPlegables/);
   assert.match(chat, /hidden md:block/);

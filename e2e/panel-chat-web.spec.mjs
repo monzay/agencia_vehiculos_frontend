@@ -40,7 +40,7 @@ async function abrirConsulta(page, token, cliente) {
   await page.goto("/admin");
   await page.locator("aside").getByText("Consultas", { exact: true }).click();
   await page.getByPlaceholder("Buscar…").fill(datos.sello);
-  await page.getByRole("row", { name: new RegExp(`${datos.sello} ${cliente.etiqueta}(?!\\d)`) }).click();
+  await page.getByRole("button", { name: new RegExp(`${datos.sello} ${cliente.etiqueta}(?!\\d)`) }).click();
 }
 
 /** `crearCliente` nombra a la persona con un contador; lo leemos de la base para armar el nombre. */

@@ -38,12 +38,12 @@ function MiniaturaUsado({ url, n }) {
 const POLL_MS = 4000;
 const MAX_TEXTO = 4096;
 
-// Estilo de la burbuja según quién escribió: el cliente a la izquierda; el bot y el asesor a la
-// derecha (los dos "nuestros"), distinguidos por color e ícono.
+// Estilo de la burbuja según quién escribió (WhatsApp oscuro): el cliente a la izquierda; el bot y el
+// asesor a la derecha (los dos "nuestros"), el asesor con una franja a la izquierda y su ícono.
 const AUTOR = {
-  cliente: { icono: User, derecha: false, clase: "bg-card border-border" },
-  bot: { icono: Bot, derecha: true, clase: "bg-primary/10 border-primary/30" },
-  humano: { icono: Headset, derecha: true, clase: "bg-emerald-500/10 border-emerald-500/30" },
+  cliente: { icono: User, derecha: false, clase: "bg-[#202c33]", etiqueta: "text-[#8696a0]" },
+  bot: { icono: Bot, derecha: true, clase: "bg-[#005c4b]", etiqueta: "text-emerald-100/70" },
+  humano: { icono: Headset, derecha: true, clase: "bg-[#025144] border-l-4 border-emerald-300/70", etiqueta: "text-emerald-100/70" },
 };
 
 function hora(iso) {
@@ -60,12 +60,12 @@ function Burbuja({ m }) {
   const Icono = info.icono;
   return (
     <div className={`flex ${info.derecha ? "justify-end" : "justify-start"}`}>
-      <div className={`max-w-[80%] rounded-2xl border px-3 py-2 ${info.clase}`}>
-        <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground mb-0.5">
+      <div className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-[#e9edef] shadow-sm md:max-w-[70%] ${info.clase}`}>
+        <span className={`mb-0.5 flex items-center gap-1.5 text-[10px] uppercase tracking-wide ${info.etiqueta}`}>
           <Icono className="w-3 h-3" /> {etiquetaDelMensaje(m)}
         </span>
-        <p className="text-sm text-foreground whitespace-pre-wrap break-words">{m.mensaje}</p>
-        <span className="block text-[10px] text-muted-foreground mt-1 text-right">{hora(m.fecha)}</span>
+        <p className="text-sm whitespace-pre-wrap break-words">{m.mensaje}</p>
+        <span className={`mt-0.5 block text-right text-[10px] ${info.etiqueta}`}>{hora(m.fecha)}</span>
       </div>
     </div>
   );
@@ -177,10 +177,10 @@ export function ChatConsulta({ sesionId, rol }) {
   const fotosUsado = fotosDelUsado(detalle);
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    <div className="flex h-full min-h-0 flex-col">
       {/* Lo que el bot ya averiguó (respuestas estructuradas). Con scroll propio: el chat es lo principal. */}
       {(respuestas.length > 0 || fotosUsado.length > 0) && (
-        <details open className="shrink-0 rounded-lg border border-border bg-card/50">
+        <details open className="shrink-0 border-b border-border bg-card/50">
           <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
             Datos de la consulta ({respuestas.length})
           </summary>
@@ -205,65 +205,75 @@ export function ChatConsulta({ sesionId, rol }) {
         </details>
       )}
 
-      {/* Hilo del chat */}
-      <div className="min-h-0 flex-1 overflow-y-auto flex flex-col gap-2 rounded-lg border border-border bg-secondary/20 p-3">
+      {/* Hilo del chat, con el fondo de WhatsApp */}
+      <div
+        className="min-h-0 flex-1 overflow-y-auto flex flex-col gap-1.5 bg-[#0b141a] bg-[url(/chat/fondo.svg)] px-3 py-3 md:px-[6%]"
+      >
         {chat.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-6">Sin mensajes en esta conversación.</p>
+          <p className="text-sm text-[#8696a0] text-center py-6">Sin mensajes en esta conversación.</p>
         ) : (
           chat.map((m) => <Burbuja key={m.id} m={m} />)
         )}
         <div ref={finRef} />
       </div>
 
-      {/* Quién maneja la conversación + botón para devolvérsela al bot */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${botPausado ? "text-emerald-600" : "text-muted-foreground"}`}>
-          {botPausado ? (
-            <><Headset className="w-3.5 h-3.5" /> La estás atendiendo vos (el bot está en pausa)</>
-          ) : (
-            <><Bot className="w-3.5 h-3.5" /> La atiende el bot</>
+      {/* Barra de abajo: quién maneja la charla, canal, avisos y el campo para responder */}
+      <div className="shrink-0 space-y-2 border-t border-border bg-card px-3 py-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${botPausado ? "text-emerald-600" : "text-muted-foreground"}`}>
+            {botPausado ? (
+              <><Headset className="w-3.5 h-3.5" /> La estás atendiendo vos (el bot está en pausa)</>
+            ) : (
+              <><Bot className="w-3.5 h-3.5" /> La atiende el bot</>
+            )}
+          </span>
+          {botPausado && (
+            <Boton variante="secundario" tamano="sm" onClick={devolver}>
+              <RotateCcw className="w-3.5 h-3.5" /> Devolver al bot
+            </Boton>
           )}
-        </span>
-        {botPausado && (
-          <Boton variante="secundario" tamano="sm" onClick={devolver}>
-            <RotateCcw className="w-3.5 h-3.5" /> Devolver al bot
-          </Boton>
-        )}
+        </div>
+
+        <SelectorCanal canal={canal} onCanal={setCanal} opciones={opciones} />
+
+        {/* Regiones siempre montadas: los lectores de pantalla anuncian el texto cuando cambia */}
+        <div role="status">
+          {advertencia && (
+            <p className="text-xs text-amber-600 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">{advertencia}</p>
+          )}
+        </div>
+        <div role="status">{aviso && <p className="text-xs text-muted-foreground">{aviso}</p>}</div>
+
+        {/* La web no depende de la ventana de 24 h; solo WhatsApp la necesita (y eso ya lo marca el selector) */}
+        <form onSubmit={enviar} className="flex items-end gap-2">
+          <textarea
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                enviar(e);
+              }
+            }}
+            rows={1}
+            maxLength={MAX_TEXTO}
+            ref={textareaRef}
+            readOnly={enviando}
+            title="Enter envía, Shift+Enter nueva línea"
+            placeholder="Escribí tu respuesta…"
+            className="max-h-32 min-h-11 flex-1 resize-none rounded-3xl border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+          />
+          <button
+            type="submit"
+            aria-label="Enviar"
+            disabled={!texto.trim() || enviando}
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#00a884] text-white transition-opacity hover:opacity-90 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300"
+          >
+            {enviando ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
+          </button>
+        </form>
+        {accionError && <p role="alert" className="text-xs text-destructive">{accionError}</p>}
       </div>
-
-      <SelectorCanal canal={canal} onCanal={setCanal} opciones={opciones} />
-
-      {/* Regiones siempre montadas: los lectores de pantalla anuncian el texto cuando cambia */}
-      <div role="status">
-        {advertencia && (
-          <p className="text-xs text-amber-600 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">{advertencia}</p>
-        )}
-      </div>
-      <div role="status">{aviso && <p className="text-xs text-muted-foreground">{aviso}</p>}</div>
-
-      {/* Composer: la web no depende de la ventana de 24 h; solo WhatsApp la necesita (y eso ya lo marca el selector) */}
-      <form onSubmit={enviar} className="flex items-end gap-2">
-        <textarea
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              enviar(e);
-            }
-          }}
-          rows={2}
-          maxLength={MAX_TEXTO}
-          ref={textareaRef}
-          readOnly={enviando}
-          placeholder="Escribí tu respuesta… (Enter envía, Shift+Enter nueva línea)"
-          className="flex-1 resize-none rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60"
-        />
-        <Boton type="submit" disabled={!texto.trim()} cargando={enviando}>
-          <Send className="w-4 h-4" /> Enviar
-        </Boton>
-      </form>
-      {accionError && <p role="alert" className="text-xs text-destructive">{accionError}</p>}
     </div>
   );
 }

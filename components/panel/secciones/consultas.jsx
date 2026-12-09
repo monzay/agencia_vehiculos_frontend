@@ -2,17 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  Phone, Car, Tag, User, UserCheck, Loader2, ChevronRight, CheckCircle2, Circle, BellRing, Landmark, ArrowRight, MessageCircle,
+  Car, Tag, UserCheck, Loader2, CheckCircle2, Circle, BellRing, Landmark, ArrowRight, MessageCircle, ChevronLeft,
 } from "lucide-react";
 import { urlWhatsAppCliente } from "@/lib/constantes";
 import { fechaDeConsulta } from "@/lib/fecha-consulta";
+import { horaDeLaFila, vistaMovil } from "@/lib/consultas-lista";
 import { obtenerConsultas, marcarConsultaAtendida } from "@/lib/api";
 import { usarListaPaginada } from "@/hooks/usar-lista-paginada";
 import { combinadorClases as cn } from "@/lib/utilidades";
 import { Boton, clasesBoton } from "../ui/boton";
-import { Tabla, FILA, CELDA } from "../ui/tabla";
 import { Insignia } from "../ui/insignia";
-import { PanelLateral } from "../ui/panel-lateral";
 import { ChatConsulta } from "./chat-consulta";
 
 const PAGINA = 10; // tamaño del bloque de lazy loading
@@ -26,20 +25,20 @@ const FILTRO_CLASIF = [
   { valor: "FRIO", label: "Frías" },
 ];
 
-function Pills({ etiqueta, opciones, valor, onCambio }) {
+function Chips({ opciones, valor, onCambio }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide w-24 shrink-0">{etiqueta}</span>
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Clasificación">
       {opciones.map((o) => (
         <button
           key={o.valor}
           type="button"
           onClick={() => onCambio(o.valor)}
+          aria-pressed={valor === o.valor}
           className={cn(
-            "px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors",
+            "rounded-full border px-3 py-1 text-sm transition-colors",
             valor === o.valor
-              ? "bg-primary text-primary-foreground border-transparent"
-              : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-foreground/30"
+              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-500"
+              : "border-border bg-transparent text-muted-foreground hover:bg-secondary hover:text-foreground"
           )}
         >
           {o.label}
@@ -49,7 +48,6 @@ function Pills({ etiqueta, opciones, valor, onCambio }) {
   );
 }
 
-const CANAL_VARIANTE = { whatsapp: "exito", instagram: "peligro", facebook: "info", web: "neutral" };
 const CLASIF_VARIANTE = { CALIENTE: "peligro", TIBIO: "alerta", FRIO: "info" };
 
 // Semáforo del BCRA del cliente: SOLO INFORMATIVO para el asesor (no cambia la
@@ -105,28 +103,12 @@ function AvisoVendedor({ aviso }) {
   );
 }
 
-const COLUMNAS = [
-  { label: "Vehículo de interés" },
-  { label: "Cliente" },
-  { label: "Asesor asignado" },
-  { label: "Teléfono" },
-  { label: "Hora de la consulta" },
-  { label: "Clasificación" },
-  { label: "Atención" },
-];
-
 function fechaHora(iso) {
   if (!iso) return "—";
   // Los timestamps se guardan en UTC y se muestran en hora de Argentina.
   return new Date(iso).toLocaleString("es-AR", {
     timeZone: "America/Argentina/Buenos_Aires", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit",
   });
-}
-
-// "Hoy 14:05:00", "Ayer 23:50:00" o "20/11/2026 10:30:15" en una sola línea (tarjetas del celular).
-function textoFecha(iso) {
-  const { fecha, hora } = fechaDeConsulta(iso);
-  return hora ? `${fecha} ${hora}` : fecha;
 }
 
 function tituloConsulta(c) {
@@ -140,11 +122,122 @@ function datosDelCliente(c) {
   return [c.nombre || "Sin nombre", c.telefonoLocal, fecha, hora].filter(Boolean).join(" · ");
 }
 
+
+function Avatar({ consulta, tamano }) {
+  const Icono = consulta.vehiculo ? Car : Tag;
+  return (
+    <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground", tamano)} aria-hidden="true">
+      <Icono className="h-1/2 w-1/2" />
+    </span>
+  );
+}
+
+// Clasificación, BCRA, avance y asesor (o "Sin asignar"): iguales en la fila y en la cabecera de la charla.
+function InsigniasConsulta({ consulta: c }) {
+  return (
+    <>
+      {c.clasificacion && <Insignia variante={CLASIF_VARIANTE[c.clasificacion] || "neutral"}>{c.clasificacion}</Insignia>}
+      <SemaforoCredito credito={c.credito} />
+      <InsigniaAvance avance={c.avance} />
+      {c.asesor
+        ? <Insignia variante="info"><UserCheck className="w-3 h-3" /> {c.asesor}</Insignia>
+        : <span className="text-xs text-muted-foreground">Sin asignar</span>}
+    </>
+  );
+}
+
+// Fila de la lista, estilo chat de WhatsApp. El botón abre la charla; el toggle Atendida queda
+// fuera del botón (un botón no puede ir dentro de otro) y el clic en el resto de la fila también abre.
+function FilaConsulta({ consulta: c, nueva, abierta, atendido, botonAtendido, onAbrir }) {
+  return (
+    <li
+      onClick={() => onAbrir(c.sesionId)}
+      className={cn("cursor-pointer border-b border-border/60 px-3 pt-3 pb-2 transition-colors hover:bg-secondary/40", abierta && "bg-secondary/70")}
+    >
+      <button
+        type="button"
+        aria-current={abierta ? "true" : undefined}
+        className="flex w-full items-center gap-3 rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500"
+      >
+        <Avatar consulta={c} tamano="size-12" />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-2">
+            <span className="truncate font-semibold text-foreground">{tituloConsulta(c)}</span>
+            <span className="shrink-0 text-xs text-muted-foreground" title={fechaHora(c.hora)}>{horaDeLaFila(c.hora)}</span>
+          </span>
+          <span className="mt-0.5 flex items-center justify-between gap-2">
+            <span className="truncate text-sm text-muted-foreground">
+              {[c.nombre || "Sin nombre", c.telefonoLocal].filter(Boolean).join(" · ")}
+            </span>
+            {nueva && (
+              <span className="shrink-0 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-white">Nuevo</span>
+            )}
+          </span>
+        </span>
+      </button>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-[60px]">
+        <InsigniasConsulta consulta={c} />
+        {botonAtendido(c)}
+      </div>
+      {!atendido && c.requiereVendedor && <div className="pl-[60px]"><AvisoVendedor aviso={c.requiereVendedor} /></div>}
+    </li>
+  );
+}
+
+// Cabecera de la charla abierta: la cuenta del cliente y todas las acciones de la consulta.
+function CabeceraCharla({ consulta, whatsapp, atendido, botonAtendido, onVolver, onAvanzar, onVerAvance }) {
+  const c = consulta;
+  return (
+    <header className="shrink-0 border-b border-border bg-card/60 px-3 py-2.5">
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={onVolver} aria-label="Volver a las consultas" className="-ml-1 rounded-full p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground md:hidden">
+          <ChevronLeft className="h-6 w-6" />
+        </button>
+        {c && <Avatar consulta={c} tamano="size-10" />}
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-semibold text-foreground">{c ? tituloConsulta(c) : "Consulta"}</h2>
+          <p className="truncate text-xs text-muted-foreground">{c ? datosDelCliente(c) : "Conversación con el cliente"}</p>
+        </div>
+      </div>
+      {c && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <InsigniasConsulta consulta={c} />
+          {botonAtendido(c)}
+          {whatsapp && (
+            // Es un <a> y no un Boton: un <button> no puede llevar el link.
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={c.nombre ? `Abrir WhatsApp de ${c.nombre}` : "Abrir WhatsApp del cliente"}
+              className={clasesBoton({ variante: "secundario", tamano: "sm", className: "gap-1.5" })}
+            >
+              <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+            </a>
+          )}
+          {c.avance
+            ? onVerAvance && (
+                <Boton variante="secundario" tamano="sm" className="gap-1.5" onClick={() => onVerAvance(c.avance)}>
+                  {c.avance.tipo === "tramite" ? "Ver trámite" : "Ver seña"} <ArrowRight className="w-3.5 h-3.5" />
+                </Boton>
+              )
+            : onAvanzar && (
+                <Boton variante="primario" tamano="sm" className="gap-1.5" onClick={() => onAvanzar(c.sesionId)}>
+                  Avanzar <ArrowRight className="w-3.5 h-3.5" />
+                </Boton>
+              )}
+          {!atendido && <AvisoVendedor aviso={c.requiereVendedor} />}
+        </div>
+      )}
+    </header>
+  );
+}
+
 // `onAvanzar(sesionId)`: abre el menú de operaciones. `onVerAvance(avance)`: lleva a
 // lo que nació de la consulta. Los dos llegan solo si es admin.
 export function SeccionConsultas({ busqueda, nuevoDesde = null, abrirId = null, rol, onAvanzar, onVerAvance }) {
   // Consulta "nueva": iniciada después de la última revisión del usuario (nuevoDesde).
-  const esNueva = (c) => nuevoDesde && c.hora && new Date(c.hora) > new Date(nuevoDesde);
+  const esNueva = (c) => Boolean(nuevoDesde && c.hora && new Date(c.hora) > new Date(nuevoDesde));
 
   const [clasif, setClasif] = useState("");
 
@@ -158,10 +251,7 @@ export function SeccionConsultas({ busqueda, nuevoDesde = null, abrirId = null, 
   );
 
   const [error, setError] = useState(null); // error de la acción "marcar atendida"
-
-  // El id se conserva al cerrar: el panel sigue mostrando la consulta mientras sale deslizándose.
   const [consultaAbiertaId, setConsultaAbiertaId] = useState(null);
-  const [panelAbierto, setPanelAbierto] = useState(false);
   const [atendidoOverride, setAtendidoOverride] = useState({}); // { [sesionId]: {at,por}|null }
   const [marcando, setMarcando] = useState(null);
 
@@ -182,17 +272,10 @@ export function SeccionConsultas({ busqueda, nuevoDesde = null, abrirId = null, 
     }
   }
 
-  // Abre el panel lateral; el chat y las respuestas se cargan dentro de <ChatConsulta>.
-  const abrir = useCallback((sesionId) => {
-    setConsultaAbiertaId(sesionId);
-    setPanelAbierto(true);
-  }, []);
-
-  const estaAbierta = (c) => panelAbierto && consultaAbiertaId === c.sesionId;
+  const abrir = useCallback((sesionId) => setConsultaAbiertaId(sesionId), []);
 
   // Puede no estar en la lista si llegó por link y todavía no se cargó esa página.
   const consultaAbierta = items.find((c) => c.sesionId === consultaAbiertaId);
-  const whatsappAbierta = urlWhatsAppCliente(consultaAbierta?.whatsapp);
 
   // Link directo del aviso de Telegram (/admin/<sesionId>): abre esa consulta sola.
   useEffect(() => {
@@ -200,7 +283,7 @@ export function SeccionConsultas({ busqueda, nuevoDesde = null, abrirId = null, 
     if (Number.isInteger(id) && id > 0) abrir(id);
   }, [abrirId, abrir]);
 
-  // Botón "atendida" (toggle). Compartido por la tabla (desktop) y las tarjetas (móvil).
+  // Botón "atendida" (toggle), en la fila y en la cabecera.
   const botonAtendido = (c) => {
     const at = getAtendido(c);
     return (
@@ -222,198 +305,87 @@ export function SeccionConsultas({ busqueda, nuevoDesde = null, abrirId = null, 
     );
   };
 
+  const charlaEnCelular = vistaMovil({ abiertaId: consultaAbiertaId }) === "charla";
+
   return (
-    <div className="space-y-4">
-      {/* Filtros (van al server). Quedan visibles mientras recarga. */}
-      <div className="space-y-2">
-        <Pills etiqueta="Clasificación" opciones={FILTRO_CLASIF} valor={clasif} onCambio={setClasif} />
-      </div>
-
-      {cargandoInicial ? (
-        <div className="flex items-center justify-center py-16 text-muted-foreground">
-          <Loader2 className="w-6 h-6 animate-spin" />
+    <div className="flex h-[calc(100dvh-4rem)] min-h-0">
+      {/* Izquierda: la lista (en el celular, la pantalla entera) */}
+      <div className="flex min-h-0 w-full flex-col md:w-[400px] md:shrink-0 md:border-r md:border-border">
+        <div className="shrink-0 space-y-2 border-b border-border px-3 py-3">
+          <Chips opciones={FILTRO_CLASIF} valor={clasif} onCambio={setClasif} />
+          {!cargandoInicial && (
+            <p className="text-xs text-muted-foreground">
+              Mostrando {items.length} de {total} {total === 1 ? "consulta" : "consultas"}
+            </p>
+          )}
+          {(error || errorLista) && (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-2 text-xs text-destructive">{error || errorLista}</div>
+          )}
         </div>
-      ) : (
-      <>
-      <p className="text-sm text-muted-foreground">
-        Mostrando {items.length} de {total} {total === 1 ? "consulta" : "consultas"}
-      </p>
 
-      {(error || errorLista) && (
-        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-3 text-sm text-destructive">{error || errorLista}</div>
-      )}
-
-      {/* Desktop: tabla */}
-      <div className="hidden md:block">
-        <Tabla columnas={COLUMNAS} vacio={items.length === 0} mensajeVacio="No hay consultas que coincidan.">
-          {items.map((c) => (
-                <tr key={c.sesionId} className={cn(FILA, "cursor-pointer", estaAbierta(c) && "bg-secondary/60")} onClick={() => abrir(c.sesionId)}>
-                  <td className={CELDA}>
-                    <span className="font-medium text-foreground inline-flex items-center gap-2">
-                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-                      {c.vehiculo ? <Car className="w-3.5 h-3.5 text-accent shrink-0" /> : <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
-                      {tituloConsulta(c)}
-                      {esNueva(c) && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">Nuevo</span>
-                      )}
-                    </span>
-                    <div className="pl-6"><AvisoVendedor aviso={getAtendido(c) ? null : c.requiereVendedor} /></div>
-                  </td>
-                  <td className={CELDA}>
-                    <span className="inline-flex items-center gap-1.5 text-foreground">
-                      <User className="w-3.5 h-3.5 text-muted-foreground" /> {c.nombre || "Sin nombre"}
-                    </span>
-                  </td>
-                  <td className={CELDA}>
-                    {c.asesor ? (
-                      <Insignia variante="info"><UserCheck className="w-3 h-3" /> {c.asesor}</Insignia>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Sin asignar</span>
-                    )}
-                  </td>
-                  <td className={`${CELDA} text-muted-foreground whitespace-nowrap`}>
-                    {c.telefonoLocal ? <span className="inline-flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 shrink-0" /> {c.telefonoLocal}</span> : "—"}
-                  </td>
-                  <td className={`${CELDA} text-muted-foreground whitespace-nowrap`}>
-                    {(() => {
-                      const { fecha, hora } = fechaDeConsulta(c.hora);
-                      return (
-                        <div className="flex flex-col leading-tight">
-                          <span>{fecha}</span>
-                          {hora && <span className="text-xs">{hora}</span>}
-                        </div>
-                      );
-                    })()}
-                  </td>
-                  <td className={`${CELDA} whitespace-nowrap`}>
-                    <div className="flex flex-col items-start gap-1">
-                      {c.clasificacion ? (
-                        <Insignia variante={CLASIF_VARIANTE[c.clasificacion] || "neutral"}>{c.clasificacion}</Insignia>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
-                      <SemaforoCredito credito={c.credito} />
-                      <InsigniaAvance avance={c.avance} />
-                    </div>
-                  </td>
-                  <td className={`${CELDA} whitespace-nowrap`}>{botonAtendido(c)}</td>
-                </tr>
-          ))}
-        </Tabla>
-      </div>
-
-      {/* Móvil: tarjetas */}
-      <div className="md:hidden space-y-3">
-        {items.length === 0 ? (
-          <p className="text-center py-14 text-sm text-muted-foreground rounded-xl border border-border bg-card">No hay consultas que coincidan.</p>
-        ) : (
-          items.map((c) => (
-              <div key={c.sesionId} className="rounded-xl border border-border bg-card overflow-hidden">
-                <button type="button" onClick={() => abrir(c.sesionId)} className="w-full text-left p-3 hover:bg-secondary/40 transition-colors">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-medium text-foreground inline-flex items-center gap-1.5 min-w-0">
-                      {c.vehiculo ? <Car className="w-3.5 h-3.5 text-accent shrink-0" /> : <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
-                      <span className="truncate">{tituloConsulta(c)}</span>
-                      {esNueva(c) && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 shrink-0">Nuevo</span>
-                      )}
-                    </p>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-                  </div>
-
-                  <p className="text-xs text-muted-foreground mt-1 inline-flex items-center gap-1.5">
-                    <User className="w-3 h-3" /> {c.nombre || "Sin nombre"}
-                  </p>
-                  <AvisoVendedor aviso={getAtendido(c) ? null : c.requiereVendedor} />
-
-                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                    {c.clasificacion && <Insignia variante={CLASIF_VARIANTE[c.clasificacion] || "neutral"}>{c.clasificacion}</Insignia>}
-                    <SemaforoCredito credito={c.credito} />
-                    <InsigniaAvance avance={c.avance} />
-                    {c.asesor
-                      ? <Insignia variante="info"><UserCheck className="w-3 h-3" /> {c.asesor}</Insignia>
-                      : <span className="text-xs text-muted-foreground">Sin asignar</span>}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 mt-2 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
-                      <Phone className="w-3 h-3 shrink-0" /> {c.telefonoLocal || "—"}
-                    </span>
-                    <span className="whitespace-nowrap shrink-0">{textoFecha(c.hora)}</span>
-                  </div>
-                </button>
-
-                <div className="px-3 pb-3">{botonAtendido(c)}</div>
-              </div>
-          ))
-        )}
-      </div>
-
-      {/* Botón Ver más (lazy loading; también pagina resultados de búsqueda) */}
-      {hayMas && (
-        <div className="flex justify-center pt-1">
-          <Boton variante="secundario" onClick={cargarMas} cargando={cargandoMas}>
-            {cargandoMas ? "Cargando…" : `Ver más (${total - items.length} restantes)`}
-          </Boton>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {cargandoInicial ? (
+            <div className="flex items-center justify-center py-16 text-muted-foreground">
+              <Loader2 className="w-6 h-6 animate-spin" />
+            </div>
+          ) : items.length === 0 ? (
+            <p className="py-14 text-center text-sm text-muted-foreground">No hay consultas que coincidan.</p>
+          ) : (
+            <ul>
+              {items.map((c) => (
+                <FilaConsulta
+                  key={c.sesionId}
+                  consulta={c}
+                  nueva={esNueva(c)}
+                  abierta={consultaAbiertaId === c.sesionId}
+                  atendido={getAtendido(c)}
+                  botonAtendido={botonAtendido}
+                  onAbrir={abrir}
+                />
+              ))}
+            </ul>
+          )}
+          {/* Ver más (lazy loading; también pagina resultados de búsqueda) */}
+          {hayMas && !cargandoInicial && (
+            <div className="flex justify-center p-3">
+              <Boton variante="secundario" onClick={cargarMas} cargando={cargandoMas}>
+                {cargandoMas ? "Cargando…" : `Ver más (${total - items.length} restantes)`}
+              </Boton>
+            </div>
+          )}
         </div>
-      )}
-      </>
-      )}
+      </div>
 
-      <PanelLateral
-        abierto={panelAbierto}
-        onCerrar={() => setPanelAbierto(false)}
-        titulo={consultaAbierta ? tituloConsulta(consultaAbierta) : "Consulta"}
-        descripcion={consultaAbierta ? datosDelCliente(consultaAbierta) : "Conversación con el cliente"}
-        cabecera={consultaAbierta && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {consultaAbierta.clasificacion && (
-              <Insignia variante={CLASIF_VARIANTE[consultaAbierta.clasificacion] || "neutral"}>{consultaAbierta.clasificacion}</Insignia>
-            )}
-            <SemaforoCredito credito={consultaAbierta.credito} />
-            <InsigniaAvance avance={consultaAbierta.avance} />
-            {consultaAbierta.asesor && (
-              <Insignia variante="info"><UserCheck className="w-3 h-3" /> {consultaAbierta.asesor}</Insignia>
-            )}
-            {botonAtendido(consultaAbierta)}
-            {whatsappAbierta && (
-              // Es un <a> y no un Boton: un <button> no puede llevar el link.
-              <a
-                href={whatsappAbierta}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={consultaAbierta.nombre ? `Abrir WhatsApp de ${consultaAbierta.nombre}` : "Abrir WhatsApp del cliente"}
-                className={clasesBoton({ variante: "secundario", tamano: "sm", className: "gap-1.5" })}
-              >
-                <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
-              </a>
-            )}
-            {consultaAbierta.avance
-              ? onVerAvance && (
-                  <Boton variante="secundario" tamano="sm" className="gap-1.5" onClick={() => onVerAvance(consultaAbierta.avance)}>
-                    {consultaAbierta.avance.tipo === "tramite" ? "Ver trámite" : "Ver seña"} <ArrowRight className="w-3.5 h-3.5" />
-                  </Boton>
-                )
-              : onAvanzar && (
-                  <Boton
-                    variante="primario"
-                    tamano="sm"
-                    className="gap-1.5"
-                    onClick={() => {
-                      // El panel lateral bloquea los clics de todo lo que quede fuera de él.
-                      setPanelAbierto(false);
-                      onAvanzar(consultaAbierta.sesionId);
-                    }}
-                  >
-                    Avanzar <ArrowRight className="w-3.5 h-3.5" />
-                  </Boton>
-                )}
-            <AvisoVendedor aviso={getAtendido(consultaAbierta) ? null : consultaAbierta.requiereVendedor} />
-          </div>
+      {/* Derecha: la charla (en el celular, pantalla completa por encima de la lista) */}
+      <section
+        aria-label="Charla"
+        className={cn(
+          "min-w-0 flex-1 flex-col bg-background",
+          charlaEnCelular ? "fixed inset-0 z-50 flex md:static md:z-auto" : "hidden md:flex"
         )}
       >
-        {consultaAbiertaId && <ChatConsulta key={consultaAbiertaId} sesionId={consultaAbiertaId} rol={rol} />}
-      </PanelLateral>
+        {consultaAbiertaId ? (
+          <>
+            <CabeceraCharla
+              consulta={consultaAbierta}
+              whatsapp={urlWhatsAppCliente(consultaAbierta?.whatsapp)}
+              atendido={consultaAbierta ? getAtendido(consultaAbierta) : null}
+              botonAtendido={botonAtendido}
+              onVolver={() => setConsultaAbiertaId(null)}
+              onAvanzar={onAvanzar}
+              onVerAvance={onVerAvance}
+            />
+            <div className="min-h-0 flex-1">
+              <ChatConsulta key={consultaAbiertaId} sesionId={consultaAbiertaId} rol={rol} />
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
+            <MessageCircle className="h-12 w-12" aria-hidden="true" />
+            <p className="text-sm">Elegí una consulta para ver la charla</p>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

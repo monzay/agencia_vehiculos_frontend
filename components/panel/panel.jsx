@@ -223,7 +223,7 @@ export function Panel({ consultaId = null }) {
           onAbrirMenu={() => setMenuMovil(true)}
         />
 
-        <main className="flex-1 p-4 sm:p-6 overflow-auto">
+        <main className={seccion === "consultas" ? "flex-1 overflow-hidden" : "flex-1 p-4 sm:p-6 overflow-auto"}>
           {error && (
             <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
               No se pudieron cargar los datos. ¿Está encendida la API? ({error})

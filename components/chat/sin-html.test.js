@@ -60,3 +60,13 @@ test("Íconos sin emojis", () => {
   const encontrados = archivos.filter((ruta) => emojis.test(readFileSync(ruta, "utf8"))).map((ruta) => relative(RAIZ, ruta));
   assert.deepEqual(encontrados, [], "los íconos son SVG de lucide-react, no emojis");
 });
+
+test("José y el asesor seguidos", () => {
+  const archivos = CARPETAS.flatMap((carpeta) => archivosDe(join(RAIZ, carpeta)));
+  const conEtiqueta = archivos.filter((ruta) => readFileSync(ruta, "utf8").includes("Asesor de Ortega Automotores")).map((ruta) => relative(RAIZ, ruta));
+  assert.deepEqual(conEtiqueta, [], "el mensaje del asesor no lleva etiqueta");
+
+  const burbuja = readFileSync(join(RAIZ, "components/chat/burbuja.jsx"), "utf8");
+  assert.ok(burbuja.includes("Ortega Automotores:"), "el lector de pantalla oye \"Ortega Automotores:\"");
+  assert.ok(!burbuja.includes(">José:<"), "José ya no se anuncia aparte del asesor");
+});

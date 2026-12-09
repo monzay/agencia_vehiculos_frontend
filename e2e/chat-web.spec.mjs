@@ -180,7 +180,8 @@ test("Llega un mensaje del asesor", async ({ page }) => {
   });
 
   await expect(page.getByText("Te escribo yo para coordinar la visita")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText("Asesor de Ortega Automotores").first()).toBeVisible();
+  await expect(page.getByText("Asesor de Ortega Automotores")).toHaveCount(0);
+  await expect(page.locator("li").filter({ hasText: "Te escribo yo para coordinar la visita" })).toContainText("Ortega Automotores:");
 });
 
 test("Un mensaje con HTML", async ({ page }) => {
@@ -208,7 +209,7 @@ test("José pasa el catálogo", async ({ page }) => {
   await abrirChat(page);
 
   // Saliente sin usuario_id: el autor es José, no el asesor.
-  const burbujaDeJose = page.locator("li").filter({ hasText: "José:" }).filter({ hasText: texto });
+  const burbujaDeJose = page.locator("li").filter({ hasText: "Ortega Automotores:" }).filter({ hasText: texto });
   await expect(burbujaDeJose).toHaveCount(1);
   const enlace = burbujaDeJose.getByRole("link", { name: direccion });
   await expect(enlace).toBeVisible();

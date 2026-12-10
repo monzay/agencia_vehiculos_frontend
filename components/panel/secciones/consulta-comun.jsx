@@ -2,6 +2,7 @@
 
 import { Car, Tag, Landmark, BellRing } from "lucide-react";
 import { fechaDeConsulta } from "@/lib/fecha-consulta";
+import { textoDelTitular } from "@/lib/credito-titular";
 import { combinadorClases as cn } from "@/lib/utilidades";
 import { Insignia } from "../ui/insignia";
 
@@ -23,13 +24,17 @@ export function SemaforoCredito({ credito }) {
   if (!info) return null;
   const consultado = new Date(credito.fecha).toLocaleDateString("es-AR");
   // Se consulta aunque la ficha no tenga DNI: el asesor verifica en persona que el nombre sea el de quien escribió.
-  const aNombre = credito.nombre ? ` A nombre de ${credito.nombre}: verificá que sea quien escribió.` : "";
+  // Si el CUIL es de otra persona (esposa, papá...), el nombre del BCRA se compara con esa persona, no con quien escribió.
+  const deQuien = textoDelTitular(credito.titular);
+  const verificar = !credito.titular ? "verificá que sea quien escribió" : credito.titular === "otra persona" ? "verificá que sea la persona que hace el trámite" : `verificá que sea su ${credito.titular}`;
+  const aNombre = credito.nombre ? ` A nombre de ${credito.nombre}: ${verificar}.` : "";
   return (
     <span className="inline-flex flex-col items-start gap-0.5">
       <Insignia variante={info.variante} title={`${info.sugerencia}${aNombre} Consultado el ${consultado}. Solo informativo.`}>
         <Landmark className="w-3 h-3" /> {info.texto}
       </Insignia>
       {credito.nombre && <span className="text-[10px] text-muted-foreground">a nombre de {credito.nombre}</span>}
+      {deQuien && <span className="text-[10px] text-muted-foreground">{deQuien}</span>}
     </span>
   );
 }

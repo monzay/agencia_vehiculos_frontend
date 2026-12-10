@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Loader2, Send, Bot, User, Headset, RotateCcw, MessageCircle, Globe } from "lucide-react";
 import { obtenerConsulta, devolverABot } from "@/lib/api";
 import { enviarMensajePorCanal, obtenerConfigChatWeb } from "@/lib/api-chat-web";
-import { canalDeEntrada, etiquetaDelMensaje, opcionesDeCanal, partesDeLaEtiqueta } from "@/lib/panel-chat-web";
+import { avisoTrasEnvio, etiquetaDelMensaje, opcionesDeCanal, partesDeLaEtiqueta, siguienteCanal } from "@/lib/panel-chat-web";
 import { CanalEnLaCaja, SelectorCanal } from "./chat-canal";
 import { FichaConsulta } from "./ficha-consulta";
 import { MiniaturaUsado } from "./miniatura-usado";
@@ -161,8 +161,8 @@ export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFich
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [accionError, setAccionError] = useState(null);
-  // Lo que eligió el asesor; el canal que vale se deriva en el render (ver `canal`).
-  const [canalElegido, setCanalElegido] = useState(null);
+  // El canal en uso, lo que eligió el asesor, el aviso de un cambio que no hizo él y las opciones de la vez anterior.
+  const [canalDeLaCaja, setCanalDeLaCaja] = useState({ canal: null, elegido: null, aviso: null, antes: null, clave: null });
   const [advertencia, setAdvertencia] = useState(null);
   // El interruptor de los asesores se lee con cada actualización: "cargando" | "lista" | "error".
   const [configuracion, setConfiguracion] = useState({ estado: "cargando", whatsappSoloBot: false, tunelDisponible: false });
@@ -209,13 +209,15 @@ export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFich
     configuracion: configuracion.estado,
     tunelDisponible: configuracion.tunelDisponible,
   });
-  // El canal que vale: el que eligió el asesor si se puede usar; si no, el de entrada (WhatsApp si se puede, si no Web).
-  const eligidoVale = canalElegido && opciones[canalElegido].habilitado;
-  const canal = eligidoVale ? canalElegido : canalDeEntrada(opciones);
-  const aviso =
-    canalElegido && !eligidoVale && canal
-      ? `${opciones[canalElegido].motivo}. Se cambió a ${canal === "web" ? "Web" : "WhatsApp"}.`
-      : null;
+  // Cuando cambian las opciones se recalcula el canal (ajuste durante el render, sin efecto).
+  const clave = JSON.stringify(opciones);
+  if (clave !== canalDeLaCaja.clave) {
+    const siguiente = siguienteCanal({ antes: canalDeLaCaja.antes, ahora: opciones, elegido: canalDeLaCaja.elegido, enUso: canalDeLaCaja.canal });
+    setCanalDeLaCaja({ ...siguiente, aviso: siguiente.aviso ?? canalDeLaCaja.aviso, antes: opciones, clave });
+  }
+  const { canal, aviso } = canalDeLaCaja;
+  // El cambio a mano no avisa nada.
+  const elegirCanal = (valor) => setCanalDeLaCaja((anterior) => ({ ...anterior, canal: valor, elegido: valor, aviso: null }));
 
   async function enviar(e) {
     e.preventDefault();
@@ -226,6 +228,7 @@ export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFich
     setAdvertencia(null);
     try {
       const r = await enviarMensajePorCanal(sesionId, limpio, canal);
+      setCanalDeLaCaja((anterior) => ({ ...anterior, aviso: avisoTrasEnvio(anterior.aviso, true) }));
       setAdvertencia(r?.advertencia ?? null);
       setTexto("");
       await cargar();
@@ -321,7 +324,7 @@ export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFich
         </div>
 
         <div className="hidden md:block">
-          <SelectorCanal canal={canal} onCanal={setCanalElegido} opciones={opciones} />
+          <SelectorCanal canal={canal} onCanal={elegirCanal} opciones={opciones} />
         </div>
 
         {/* Regiones siempre montadas: los lectores de pantalla anuncian el texto cuando cambia */}
@@ -335,7 +338,7 @@ export function ChatConsulta({ sesionId, rol, fichaAbierta = false, onCerrarFich
         {/* La web no depende de la ventana de 24 h; solo WhatsApp la necesita (y eso ya lo marca el selector) */}
         <form onSubmit={enviar} className="mt-1 flex items-end gap-2 md:mt-0">
           <div className="flex min-w-0 flex-1 items-end gap-1 rounded-3xl bg-[#1f2c34] pl-1 focus-within:ring-2 focus-within:ring-emerald-500/40 md:contents">
-            <CanalEnLaCaja canal={canal} onCanal={setCanalElegido} opciones={opciones} />
+            <CanalEnLaCaja canal={canal} onCanal={elegirCanal} opciones={opciones} />
             <textarea
               value={texto}
               onChange={(e) => setTexto(e.target.value)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useId, useRef, useState } from "react";
 import { CircleSlash, Globe, MessageCircle } from "lucide-react";
 import { useCerrarFlotante } from "@/hooks/use-cerrar-flotante";
 import { botonDeCanal } from "@/lib/consultas-celular";
@@ -10,7 +10,6 @@ import { botonDeCanal } from "@/lib/consultas-celular";
 export function SelectorCanal({ canal, onCanal, opciones }) {
   const id = useId();
   const idTitulo = `${id}-titulo`;
-  const idMotivo = `${id}-motivo`;
   const hay = [
     { valor: "web", etiqueta: "Web", opcion: opciones.web },
     { valor: "whatsapp", etiqueta: "WhatsApp", opcion: opciones.whatsapp },
@@ -20,21 +19,28 @@ export function SelectorCanal({ canal, onCanal, opciones }) {
     <div role="radiogroup" aria-labelledby={idTitulo} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
       <span id={idTitulo} className="text-muted-foreground">Canal de respuesta</span>
       {hay.map(({ valor, etiqueta, opcion }) => (
-        <label key={valor} className={`inline-flex items-center gap-1.5 ${opcion.habilitado ? "cursor-pointer" : "opacity-60"}`}>
-          <input
-            type="radio"
-            name={`${id}-canal`}
-            value={valor}
-            checked={canal === valor}
-            disabled={!opcion.habilitado}
-            aria-describedby={!opcion.habilitado ? idMotivo : undefined}
-            onChange={() => onCanal(valor)}
-          />
-          {etiqueta}
-        </label>
+        <Fragment key={valor}>
+          <label className={`inline-flex items-center gap-1.5 ${opcion.habilitado ? "cursor-pointer" : "opacity-60"}`}>
+            <input
+              type="radio"
+              name={`${id}-canal`}
+              value={valor}
+              checked={canal === valor}
+              disabled={!opcion.habilitado}
+              aria-describedby={!opcion.habilitado ? `${id}-motivo-${valor}` : undefined}
+              onChange={() => onCanal(valor)}
+            />
+            {etiqueta}
+          </label>
+          {!opcion.habilitado && (
+            <span id={`${id}-motivo-${valor}`} className="sr-only">
+              {opcion.motivo}
+            </span>
+          )}
+        </Fragment>
       ))}
       {motivos.length > 0 && (
-        <span id={idMotivo} className="text-amber-600">
+        <span aria-hidden="true" className="text-amber-600">
           {motivos.join(". ")}
         </span>
       )}
@@ -72,6 +78,13 @@ export function CanalEnLaCaja({ canal, onCanal, opciones }) {
         <Icono className="h-4 w-4" aria-hidden="true" />
         {etiqueta}
       </button>
+      {!canal && (
+        <ul data-testid="motivos-sin-canal" className="absolute bottom-full left-3 right-3 mb-1 text-xs text-amber-500 md:hidden">
+          {[...new Set([opciones.web, opciones.whatsapp].map((o) => o.motivo))].map((motivo) => (
+            <li key={motivo}>{motivo}</li>
+          ))}
+        </ul>
+      )}
       {abierto && (
         <div className="absolute bottom-full left-3 right-3 z-20 mb-2 rounded-xl bg-[#233138] p-3 shadow-[0_10px_30px_rgba(0,0,0,.5)]">
           <SelectorCanal

@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { EnlaceVencido } from "@/components/chat/enlace-vencido";
 import { VerificarNumeros } from "@/components/chat/verificar-numeros";
 import { baseDelBackend, crearClienteChat } from "@/lib/chat";
-import { borrarPendiente } from "@/lib/consultar-desde-catalogo";
+import { borrarPendiente, pendienteParaWhatsapp } from "@/lib/consultar-desde-catalogo";
+import { urlWhatsAppBotConTexto } from "@/lib/constantes";
 
 // La entrada es un efecto del navegador: cargar la URL desde el servidor (o una vista previa) no reclama el enlace.
 export default function PaginaEntrarAlChat() {
@@ -28,9 +29,12 @@ export default function PaginaEntrarAlChat() {
     };
   }, [codigo, router]);
 
-  // Con el enlace vencido o los 4 números a la vista, la consulta pendiente de "Consultar" se descarta.
+  // Con el enlace vencido o los 4 números a la vista, un "Consultar" reciente sigue por WhatsApp; si no, se descarta.
   useEffect(() => {
-    if (estado === "vencido" || estado === "verificar") borrarPendiente(sessionStorage);
+    if (estado !== "vencido" && estado !== "verificar") return;
+    const paraWhatsapp = pendienteParaWhatsapp({ sesion: sessionStorage });
+    borrarPendiente(sessionStorage);
+    if (paraWhatsapp) window.location.assign(urlWhatsAppBotConTexto(paraWhatsapp.texto));
   }, [estado]);
 
   if (estado === "vencido") return <EnlaceVencido />;

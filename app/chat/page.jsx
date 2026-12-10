@@ -8,7 +8,8 @@ import { Escribiendo } from "@/components/chat/escribiendo";
 import { SeparadorDelDia } from "@/components/chat/separador-del-dia";
 import { EnlaceVencido } from "@/components/chat/enlace-vencido";
 import { armarFilas, mostrarEscribiendo, msHastaApagar } from "@/lib/chat-aspecto";
-import { borrarPendiente, pendienteParaMandar } from "@/lib/consultar-desde-catalogo";
+import { borrarPendiente, pendienteParaMandar, pendienteParaWhatsapp } from "@/lib/consultar-desde-catalogo";
+import { urlWhatsAppBotConTexto } from "@/lib/constantes";
 import { baseDelBackend, crearClienteChat, crearLector, enviarConReintento, juntarMensajes, nuevoIdDeMensaje } from "@/lib/chat";
 
 const DISTANCIA_AL_FONDO_PX = 80;
@@ -144,7 +145,12 @@ export default function PaginaDelChat() {
 
   // "Consultar" con el chat abierto: al abrirse la charla se manda el pendiente, una sola vez por montaje.
   useEffect(() => {
-    if (pantalla === "vencido") borrarPendiente(sessionStorage);
+    if (pantalla === "vencido") {
+      // El chat no abre: un "Consultar" reciente sigue por WhatsApp; si no, se descarta.
+      const paraWhatsapp = pendienteParaWhatsapp({ sesion: sessionStorage });
+      borrarPendiente(sessionStorage);
+      if (paraWhatsapp) window.location.assign(urlWhatsAppBotConTexto(paraWhatsapp.texto));
+    }
     if (pantalla !== "charla" || pendienteRevisado.current) return;
     pendienteRevisado.current = true;
     const pendiente = pendienteParaMandar({ local: localStorage, sesion: sessionStorage });

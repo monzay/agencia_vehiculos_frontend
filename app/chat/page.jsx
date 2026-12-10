@@ -10,7 +10,7 @@ import { EnlaceVencido } from "@/components/chat/enlace-vencido";
 import { armarFilas, mostrarEscribiendo, msHastaApagar } from "@/lib/chat-aspecto";
 import { borrarPendiente, pendienteParaMandar, pendienteParaWhatsapp } from "@/lib/consultar-desde-catalogo";
 import { urlWhatsAppBotConTexto } from "@/lib/constantes";
-import { baseDelBackend, crearClienteChat, crearLector, enviarConReintento, juntarMensajes, nuevoIdDeMensaje } from "@/lib/chat";
+import { baseDelBackend, crearClienteChat, crearLector, enviarConReintento, juntarMensajes, nuevoIdDeMensaje, sinReflejados } from "@/lib/chat";
 
 const DISTANCIA_AL_FONDO_PX = 80;
 const MARGEN_DEL_TEMPORIZADOR_MS = 50;
@@ -20,12 +20,6 @@ const TEXTO_AUDIO = "🎤 Audio";
 
 const textoLocal = ({ texto, imagenes }) => texto ?? (imagenes ? TEXTO_FOTO : TEXTO_AUDIO);
 const ultimoId = (mensajes) => mensajes.reduce((mayor, { id }) => Math.max(mayor, Number(id)), 0);
-
-/** Un mensaje enviado queda en pantalla hasta que la lectura trae el del servidor. */
-const sinReflejados = (locales, mensajes) =>
-  locales.filter(
-    (local) => local.estado !== "enviado" || !mensajes.some((m) => m.autor === "cliente" && Number(m.id) > local.desde && (m.texto === local.mensaje.texto || local.mensaje.texto === undefined))
-  );
 
 export default function PaginaDelChat() {
   const [cliente] = useState(() => crearClienteChat({ base: baseDelBackend() }));

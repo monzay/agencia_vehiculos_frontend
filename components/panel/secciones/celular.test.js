@@ -110,3 +110,24 @@ test("Los datos plegables no se muestran en el celular", () => {
   assert.match(chat, /<DatosPlegables/);
   assert.match(chat, /hidden md:block/);
 });
+
+// --- chat-web-whatsapp, tarea 36: el canal del asesor sin sorpresas ---
+
+test("Sin ningún canal en el celular", () => {
+  // Sin canal el botón dice "Sin canal" (botonDeCanal) y los motivos de las dos opciones quedan a la vista debajo de la caja.
+  assert.match(canal, /!canal && /);
+  assert.match(canal, /data-testid="motivos-sin-canal"/);
+  assert.match(canal, /md:hidden/);
+});
+
+test("Cada opción lee su motivo", () => {
+  assert.match(canal, /aria-describedby=\{!opcion\.habilitado \? `\$\{id\}-motivo-\$\{valor\}` : undefined\}/);
+  assert.match(canal, /id=\{`\$\{id\}-motivo-\$\{valor\}`\}/);
+  assert.doesNotMatch(canal, /idMotivo/);
+});
+
+test("La caja usa el canal y el aviso de siguienteCanal, y el aviso se borra solo tras un envío que sale bien", () => {
+  assert.match(chat, /siguienteCanal\(/);
+  assert.match(chat, /avisoTrasEnvio\(/);
+  assert.doesNotMatch(chat, /eligidoVale/);
+});

@@ -334,26 +334,54 @@ test("Consulta desde la ficha o la portada", async ({ page, request }) => {
   expect(ventanas).toEqual([]);
 });
 
-test("La verificación del teléfono descarta la consulta pendiente", async ({ browser }) => {
-  // Un celular sin credencial abre un enlace que ya se reclamó: ve el pedido del teléfono.
+const CLAVE_PENDIENTE = "chat-web-consulta-pendiente";
+const TEXTO_PENDIENTE = "Hola, quiero info del auto REF-4321";
+
+/** Un celular sin credencial abre un enlace ya reclamado y, antes, dejó un "Consultar" de hace `edadMs`. */
+async function abrirEnlaceReclamadoConPendiente(browser, edadMs) {
   const { codigo, hash } = crearCodigo();
   await prisma.chat_web_accesos.create({
     data: { cliente_id: clienteId, token_hash: hash, vence_at: new Date(Date.now() + DIAS_30_MS), reclamado_at: new Date() },
   });
   const contexto = await browser.newContext({ baseURL: "http://localhost:3000" });
+  // WhatsApp no se visita de verdad: la navegación se responde acá.
+  await contexto.route(/^https:\/\/wa\.me\//, (ruta) => ruta.fulfill({ status: 200, contentType: "text/html", body: "<title>WhatsApp falso</title>" }));
   const pagina = await contexto.newPage();
-  await pagina.addInitScript(() => {
-    if (sessionStorage.getItem("sembrado")) return;
-    sessionStorage.setItem("sembrado", "1");
-    sessionStorage.setItem(
-      "chat-web-consulta-pendiente",
-      JSON.stringify({ texto: "Consulta que no debe mandarse", id: "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b", credencial: "x", hora: Date.now() })
-    );
-  });
+  await pagina.addInitScript(
+    ({ clave, texto, edad }) => {
+      if (sessionStorage.getItem("sembrado")) return;
+      sessionStorage.setItem("sembrado", "1");
+      sessionStorage.setItem(clave, JSON.stringify({ texto, id: "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b", credencial: "x", hora: Date.now() - edad }));
+    },
+    { clave: CLAVE_PENDIENTE, texto: TEXTO_PENDIENTE, edad: edadMs }
+  );
+  return { contexto, pagina, codigo };
+}
+
+test("Con el teléfono a pedir, Consultar va a WhatsApp", async ({ browser }) => {
+  const { contexto, pagina, codigo } = await abrirEnlaceReclamadoConPendiente(browser, 60 * 1000);
+  try {
+    await pagina.goto(`/chat/${codigo}`);
+    await pagina.waitForURL(/^https:\/\/wa\.me\//, { timeout: 20_000 });
+    const url = new URL(pagina.url());
+    expect(url.searchParams.get("text")).toBe(TEXTO_PENDIENTE);
+    expect(url.searchParams.get("text")).toContain("REF-4321");
+
+    // Vuelve al sitio en la misma pestaña: el pendiente ya se borró.
+    await pagina.goto("/catalogo");
+    expect(await pagina.evaluate((clave) => sessionStorage.getItem(clave), CLAVE_PENDIENTE)).toBeNull();
+  } finally {
+    await contexto.close();
+  }
+});
+
+test("Con el teléfono a pedir y un pendiente viejo, se muestra la pantalla y se descarta", async ({ browser }) => {
+  const { contexto, pagina, codigo } = await abrirEnlaceReclamadoConPendiente(browser, 11 * 60 * 1000);
   try {
     await pagina.goto(`/chat/${codigo}`);
     await expect(pagina.getByText(/número de celular/i).first()).toBeVisible({ timeout: 20_000 });
-    await expect.poll(() => pagina.evaluate(() => sessionStorage.getItem("chat-web-consulta-pendiente"))).toBeNull();
+    await expect.poll(() => pagina.evaluate((clave) => sessionStorage.getItem(clave), CLAVE_PENDIENTE)).toBeNull();
+    expect(pagina.url()).toContain("/chat/");
   } finally {
     await contexto.close();
   }

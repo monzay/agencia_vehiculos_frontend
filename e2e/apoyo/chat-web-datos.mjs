@@ -8,11 +8,17 @@ const DIAS_MS = 24 * 60 * 60 * 1000;
 
 export const TEXTO_JOSE = "¡Hola! Soy José, de Ortega Automotores 👋 ¿Qué te gustaría saber?";
 
-/** Los últimos 4 números del teléfono de la ficha. */
-export const ultimos4 = (telefono) => String(telefono).slice(-4);
+/** El teléfono de la ficha (10 dígitos) escrito con formato, como lo escribiría el cliente: 388 512-9241. */
+export const telefonoCompleto = (telefono) => {
+  const t = String(telefono);
+  return `${t.slice(0, 3)} ${t.slice(3, 6)}-${t.slice(6)}`;
+};
 
-/** 4 números que no son los últimos 4 del teléfono. */
-export const digitosEquivocados = (telefono) => String((Number(ultimos4(telefono)) + 1) % 10000).padStart(4, "0");
+/** Un número con formato que no es el de la ficha (cambia el último dígito). */
+export const telefonoEquivocado = (telefono) => {
+  const t = String(telefono);
+  return telefonoCompleto(t.slice(0, -1) + ((Number(t.slice(-1)) + 1) % 10));
+};
 
 /** Un código con la forma de los reales (32 bytes en base64url = 43 caracteres) que no existe en la base. */
 export const codigoInventado = () => randomBytes(32).toString("base64url");

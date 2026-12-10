@@ -334,8 +334,8 @@ test("Consulta desde la ficha o la portada", async ({ page, request }) => {
   expect(ventanas).toEqual([]);
 });
 
-test("La verificación de los 4 números descarta la consulta pendiente", async ({ browser }) => {
-  // Un celular sin credencial abre un enlace que ya se reclamó: ve los 4 números.
+test("La verificación del teléfono descarta la consulta pendiente", async ({ browser }) => {
+  // Un celular sin credencial abre un enlace que ya se reclamó: ve el pedido del teléfono.
   const { codigo, hash } = crearCodigo();
   await prisma.chat_web_accesos.create({
     data: { cliente_id: clienteId, token_hash: hash, vence_at: new Date(Date.now() + DIAS_30_MS), reclamado_at: new Date() },
@@ -352,7 +352,7 @@ test("La verificación de los 4 números descarta la consulta pendiente", async 
   });
   try {
     await pagina.goto(`/chat/${codigo}`);
-    await expect(pagina.getByText(/últimos 4/i).first()).toBeVisible({ timeout: 20_000 });
+    await expect(pagina.getByText(/número de celular/i).first()).toBeVisible({ timeout: 20_000 });
     await expect.poll(() => pagina.evaluate(() => sessionStorage.getItem("chat-web-consulta-pendiente"))).toBeNull();
   } finally {
     await contexto.close();

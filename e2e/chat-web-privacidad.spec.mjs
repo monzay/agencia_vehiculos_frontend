@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { prepararDatos, TEXTO_JOSE, ultimos4, digitosEquivocados, codigoInventado } from "./apoyo/chat-web-datos.mjs";
+import { prepararDatos, TEXTO_JOSE, telefonoCompleto, telefonoEquivocado, codigoInventado } from "./apoyo/chat-web-datos.mjs";
 
 // Las pantallas de privacidad del chat web contra el stack local (front :3000, backend :4000 con
 // CHAT_WEB_SECRETO). No llaman a José: solo entrar, verificar y los 401. Crea sus propios clientes
@@ -7,6 +7,7 @@ import { prepararDatos, TEXTO_JOSE, ultimos4, digitosEquivocados, codigoInventad
 
 const TEXTO_VENCIDO = "Este enlace venció. Escribinos por WhatsApp y te mandamos uno nuevo.";
 const TEXTO_NO_COINCIDE = "Esos números no coinciden. Probá de nuevo.";
+const TEXTO_PEDIDO = "Para entrar, escribí tu número de celular, sin el +54 (por ejemplo, 388 412 3456)";
 const TEXTO_SEGUIR = "Quiero seguir con mi consulta";
 const TEXTO_SEGUIR_CODIFICADO = "text=Quiero%20seguir%20con%20mi%20consulta";
 const ESPERA_401_MS = 10_000;
@@ -24,15 +25,15 @@ test.afterAll(async () => {
   await datos?.limpiar();
 });
 
-const campoDeNumeros = (page) => page.getByLabel("Últimos 4 números del teléfono");
-const botonConfirmar = (page) => page.getByRole("button", { name: "Confirmar" });
+const campoDeNumeros = (page) => page.getByLabel("Número de celular");
+const botonConfirmar = (page) => page.getByRole("button", { name: "Entrar" });
 const textoVencido = (page) => page.getByText(TEXTO_VENCIDO, { exact: true });
 const accesosVigentes = (clienteId) => datos.prisma.chat_web_accesos.count({ where: { cliente_id: clienteId, deleted_at: null } });
 
-/** Escribe 4 números, confirma y espera la respuesta del backend. */
-async function confirmar(page, digitos) {
+/** Escribe el número de celular, entra y espera la respuesta del backend. */
+async function confirmar(page, numero) {
   const respuesta = page.waitForResponse((r) => r.url().includes("/api/chat/verificar") && r.request().method() === "POST");
-  await campoDeNumeros(page).fill(digitos);
+  await campoDeNumeros(page).fill(numero);
   await botonConfirmar(page).click();
   return respuesta;
 }
@@ -51,7 +52,7 @@ test("El enlace se reenvió", async ({ page }) => {
 
   await page.goto(`/chat/${codigo}`);
 
-  await expect(page.getByText("Para seguir, escribí los últimos 4 números de tu teléfono.")).toBeVisible();
+  await expect(page.getByText(TEXTO_PEDIDO)).toBeVisible();
   await expect(campoDeNumeros(page)).toBeVisible();
   await expect(botonConfirmar(page)).toBeDisabled();
 });
@@ -61,7 +62,7 @@ test("Acierta", async ({ page }) => {
   const codigo = await datos.crearAcceso(cliente.id, { reclamado: true });
   await page.goto(`/chat/${codigo}`);
 
-  await confirmar(page, ultimos4(cliente.telefono));
+  await confirmar(page, telefonoCompleto(cliente.telefono));
 
   await expect(page).toHaveURL(/\/chat$/);
   await expect(page.getByText(TEXTO_JOSE)).toBeVisible();
@@ -93,7 +94,7 @@ test("Cinco errores", async ({ page }) => {
   const cliente = await datos.crearCliente();
   const codigo = await datos.crearAcceso(cliente.id, { reclamado: true });
   await page.goto(`/chat/${codigo}`);
-  const equivocados = digitosEquivocados(cliente.telefono);
+  const equivocados = telefonoEquivocado(cliente.telefono);
 
   for (let intento = 1; intento <= 4; intento += 1) {
     await confirmar(page, equivocados);
@@ -113,7 +114,7 @@ test("Ficha sin teléfono", async ({ page }) => {
   const codigo = await datos.crearAcceso(cliente.id, { reclamado: true });
   await page.goto(`/chat/${codigo}`);
 
-  await confirmar(page, "1234");
+  await confirmar(page, "388 123-4567");
 
   await expect(textoVencido(page)).toBeVisible();
 });

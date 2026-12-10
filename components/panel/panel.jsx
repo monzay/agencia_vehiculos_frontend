@@ -21,6 +21,7 @@ import {
 import { BarraLateral, seccionesPermitidas } from "./barra-lateral";
 import { destinoDeVolver } from "@/lib/consultas-lista";
 import { Encabezado } from "./encabezado";
+import { ConsultasError } from "./consultas-error";
 import { SeccionResumen } from "./secciones/resumen";
 import { SeccionConsultas } from "./secciones/consultas";
 import { AvanzarConsulta } from "./secciones/avanzar-consulta";
@@ -235,7 +236,14 @@ export function Panel({ consultaId = null }) {
         />}
 
         <main className={seccion === "consultas" ? "flex-1 overflow-hidden" : "flex-1 p-4 sm:p-6 overflow-auto"}>
-          {error && (
+          {error && seccion === "consultas" && (
+            <ConsultasError
+              error={error}
+              onReintentar={cargar}
+              onVolver={() => setSeccion(destinoVolver ?? "resumen")}
+            />
+          )}
+          {error && seccion !== "consultas" && (
             <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive">
               No se pudieron cargar los datos. ¿Está encendida la API? ({error})
             </div>

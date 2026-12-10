@@ -53,6 +53,8 @@ async function nuevoCliente(opciones) {
 
 const etiqueta = (page, texto) => page.getByText(texto, { exact: true });
 const canal = (page) => page.getByRole("radiogroup", { name: "Canal" });
+// El motivo está dos veces: una copia sr-only (la del aria-describedby) y la visible, aria-hidden.
+const motivoVisible = (page, motivo) => canal(page).locator('[aria-hidden="true"]').getByText(motivo);
 
 test("Charla mezclada", async ({ page }) => {
   const martin = await apoyo.crearUsuarioConNombre("Martín Prueba");
@@ -93,7 +95,8 @@ test("Asesor con el interruptor prendido", async ({ page }) => {
   await expect(canal(page)).toBeVisible();
   await expect(canal(page).getByRole("radio", { name: "Web" })).toBeChecked();
   await expect(canal(page).getByRole("radio", { name: "WhatsApp" })).toBeDisabled();
-  await expect(page.getByText(MOTIVO_INTERRUPTOR)).toBeVisible();
+  await expect(motivoVisible(page, MOTIVO_INTERRUPTOR)).toBeVisible();
+  await expect(canal(page).getByRole("radio", { name: "WhatsApp" })).toHaveAccessibleDescription(MOTIVO_INTERRUPTOR);
 });
 
 test("Solo escribió en la web", async ({ page }) => {
@@ -106,7 +109,8 @@ test("Solo escribió en la web", async ({ page }) => {
   await expect(canal(page).getByRole("radio", { name: "Web" })).toBeChecked();
   await expect(canal(page).getByRole("radio", { name: "Web" })).toBeEnabled();
   await expect(canal(page).getByRole("radio", { name: "WhatsApp" })).toBeDisabled();
-  await expect(page.getByText(MOTIVO_VENTANA)).toBeVisible();
+  await expect(motivoVisible(page, MOTIVO_VENTANA)).toBeVisible();
+  await expect(canal(page).getByRole("radio", { name: "WhatsApp" })).toHaveAccessibleDescription(MOTIVO_VENTANA);
 });
 
 test("Falla el aviso", async ({ page }) => {

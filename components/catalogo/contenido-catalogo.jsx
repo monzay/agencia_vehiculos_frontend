@@ -6,12 +6,7 @@ import { EncabezadoSeccion } from "@/components/inicio/encabezado-seccion";
 import { TarjetaVehiculo } from "@/components/inicio/tarjeta-vehiculo";
 import { filtrarVehiculos, obtenerMarcasFiltradas } from "@/lib/vehiculos";
 import { obtenerVehiculos } from "@/lib/api";
-import { TIPOS_VEHICULO } from "@/lib/tipos-vehiculo";
-
-const TIPOS = [
-  { value: "todos", label: "Todos" },
-  ...TIPOS_VEHICULO.map((t) => ({ value: t.valor, label: t.plural, icon: t.icono })),
-];
+import { tiposDelFiltro, subtituloCatalogo } from "@/lib/tipos-vehiculo";
 
 const CONDICIONES = [
   { value: "todos",  label: "Todos" },
@@ -125,13 +120,7 @@ function ContenidoCatalogo() {
     [vehiculos, tipo, condicion]
   );
 
-  const subtitleMap = {
-    todos: "disponibles.",
-    auto:  "en autos.",
-    camioneta: "en camionetas.",
-    camion: "en camiones.",
-    moto:  "en motos.",
-  };
+  const tiposFiltro = useMemo(() => tiposDelFiltro(vehiculos), [vehiculos]);
 
   return (
     <section className="relative pt-24 pb-16 sm:pt-32 sm:pb-20 lg:pt-40 lg:pb-32">
@@ -139,7 +128,7 @@ function ContenidoCatalogo() {
         <EncabezadoSeccion
           eyebrow="Catálogo completo"
           title="Todos nuestros vehículos"
-          subtitle={subtitleMap[tipo]}
+          subtitle={subtituloCatalogo(tipo)}
           description="Encontrá el vehículo perfecto para vos."
         />
 
@@ -150,7 +139,7 @@ function ContenidoCatalogo() {
           <div className="flex flex-col gap-2">
             <RotuloFiltro>Tipo de vehículo</RotuloFiltro>
             <div className="flex flex-wrap gap-2">
-              {TIPOS.map((t) => (
+              {tiposFiltro.map((t) => (
                 <PildoraTipo
                   key={t.value}
                   {...t}

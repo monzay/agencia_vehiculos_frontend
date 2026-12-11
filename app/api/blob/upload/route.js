@@ -2,6 +2,7 @@ import { put } from "@vercel/blob";
 import sharp from "sharp";
 import { NextResponse } from "next/server";
 import { esPdf, huellaDe, pathnameDeLista } from "@/lib/archivo-lista";
+import { destinoPermitido, estadoDeSesionParaSubir } from "@/lib/permisos";
 
 // sharp es nativo: este handler debe correr en Node, no en edge.
 export const runtime = "nodejs";
@@ -35,22 +36,24 @@ const DESTINOS = {
 
 const respuestaError = (error, status) => NextResponse.json({ error }, { status });
 
-// Valida el JWT del panel contra el backend (sin duplicar el secreto en el front)
-// y exige rol admin: subir imágenes es una acción del panel, no algo público.
-// Devuelve true solo si el token es válido y pertenece a un admin.
-async function esAdmin(request) {
+// Pide al backend los permisos de quien sube (no se duplica el secreto del JWT
+// en el front). Devuelve { estado, permisos }: `estado` es el error de sesión
+// (401/403) o null, y `permisos` es { rol, secciones } cuando hay sesión válida.
+async function permisosDelPedido(request) {
   const auth = request.headers.get("authorization") || "";
-  if (!auth.startsWith("Bearer ")) return false;
+  const tieneBearer = auth.startsWith("Bearer ");
+  if (!tieneBearer) return { estado: estadoDeSesionParaSubir({ tieneBearer, statusMias: null }), permisos: null };
   try {
-    const res = await fetch(`${API_URL}/api/auth/me`, {
+    const res = await fetch(`${API_URL}/api/permisos/mias`, {
       headers: { Authorization: auth },
       cache: "no-store",
     });
-    if (!res.ok) return false;
+    const estado = estadoDeSesionParaSubir({ tieneBearer, statusMias: res.status });
+    if (estado) return { estado, permisos: null };
     const json = await res.json().catch(() => ({}));
-    return json?.data?.rol === "admin";
+    return { estado: json?.data ? null : 403, permisos: json?.data ?? null };
   } catch {
-    return false;
+    return { estado: 403, permisos: null };
   }
 }
 
@@ -109,15 +112,22 @@ async function archivoAGuardar(destino, entrada) {
 // { pathname } para los documentos y las listas.
 export async function POST(request) {
   try {
-    if (!(await esAdmin(request))) return respuestaError("No autorizado.", 401);
+    // La sesión se comprueba ANTES de leer el cuerpo: sin sesión no se lee el formulario.
+    const sesion = await permisosDelPedido(request);
+    if (sesion.estado === 401) return respuestaError("No autorizado.", 401);
+    if (sesion.estado) return respuestaError("No tenés permiso para subir archivos.", 403);
 
     const form = await request.formData();
     const file = form.get("file");
 
     // Sin destino se asume catálogo: es lo que hacían las pantallas que ya
     // existían antes de que hubiera un segundo store.
-    const destino = DESTINOS[form.get("destino") || "catalogo"];
+    const nombreDestino = form.get("destino") || "catalogo";
+    const destino = DESTINOS[nombreDestino];
     if (!destino) return respuestaError("Destino de imagen desconocido.", 400);
+    if (!destinoPermitido(sesion.permisos, nombreDestino)) {
+      return respuestaError("No tenés permiso para subir a este destino.", 403);
+    }
     if (!destino.token()) return respuestaError("El almacenamiento de imágenes no está configurado.", 503);
     if (!file || typeof file.arrayBuffer !== "function") return respuestaError("No se recibió ningún archivo.", 400);
     if (!tipoAceptado(file.type || "", destino)) {

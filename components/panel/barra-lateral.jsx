@@ -1,6 +1,7 @@
 "use client";
 
 import { combinadorClases as cn } from "@/lib/utilidades";
+import { puedeVer } from "@/lib/permisos";
 import {
   LayoutDashboard,
   Users,
@@ -20,33 +21,35 @@ import {
   X,
 } from "lucide-react";
 
-// `soloAdmin` = el ítem solo se muestra al rol admin.
+// Qué ve cada uno lo decide `puedeVer` (lib/permisos.js): el admin todo, el asesor la base más sus secciones.
 // `cerrada` = la sección sale del menú por ahora; lo ya cargado sigue vigente.
 const items = [
   { id: "resumen", label: "Resumen", icon: LayoutDashboard },
   { id: "consultas", label: "Consultas", icon: MessageSquare },
   // Único lugar donde se crea una operación (seña, consignación, compra, venta).
-  { id: "tramites", label: "Trámites", icon: FilePlus2, soloAdmin: true },
-  { id: "clientes", label: "Clientes", icon: Users, soloAdmin: true },
-  { id: "financiacion", label: "Financiación", icon: HandCoins, soloAdmin: true },
-  { id: "senas", label: "Señas", icon: BookmarkCheck, soloAdmin: true },
-  { id: "documentos", label: "Documentos", icon: FileText, soloAdmin: true },
+  { id: "tramites", label: "Trámites", icon: FilePlus2 },
+  { id: "clientes", label: "Clientes", icon: Users },
+  { id: "financiacion", label: "Financiación", icon: HandCoins },
+  { id: "senas", label: "Señas", icon: BookmarkCheck },
+  { id: "documentos", label: "Documentos", icon: FileText },
   { id: "vehiculos", label: "Vehículos", icon: Car },
-  { id: "contabilidad", label: "Contabilidad", icon: Calculator, soloAdmin: true },
+  { id: "contabilidad", label: "Contabilidad", icon: Calculator },
   { id: "descuentos", label: "Descuentos/Promos", icon: BadgePercent, cerrada: true },
   { id: "asesores", label: "Asesores", icon: UserCog },
-  { id: "entregas", label: "Entregas", icon: Images, soloAdmin: true },
-  { id: "configuracion", label: "Configuración", icon: Settings, soloAdmin: true },
+  { id: "entregas", label: "Entregas", icon: Images },
+  { id: "configuracion", label: "Configuración", icon: Settings },
 ];
 
-/** Ids de las secciones que el rol ve en el menú. */
-export function seccionesPermitidas(esAdmin) {
-  return items.filter((it) => !it.cerrada && (!it.soloAdmin || esAdmin)).map((it) => it.id);
+/** Ids de las secciones que se ven en el menú (mientras `permisos` es null, la base). */
+export function seccionesPermitidas(permisos) {
+  const visibles = permisos ?? { rol: "asesor", secciones: [] };
+  return items.filter((it) => !it.cerrada && puedeVer(visibles, it.id)).map((it) => it.id);
 }
 
 // `novedades` = { [id de sección]: cantidad } → badge rojo en el ítem.
-export function BarraLateral({ seccion, onSeccion, colapsada, onColapsar, esAdmin, abierta = false, onCerrar, novedades = {} }) {
-  const visibles = items.filter((it) => !it.cerrada && (!it.soloAdmin || esAdmin));
+export function BarraLateral({ seccion, onSeccion, colapsada, onColapsar, permisos, abierta = false, onCerrar, novedades = {} }) {
+  const permitidas = seccionesPermitidas(permisos);
+  const visibles = items.filter((it) => permitidas.includes(it.id));
 
   // En móvil: drawer off-canvas (translate) de ancho fijo, siempre expandido.
   // En desktop (lg): siempre visible y colapsable a 72px.

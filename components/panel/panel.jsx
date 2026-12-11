@@ -18,6 +18,8 @@ import {
   marcarSeccionVista,
   getToken,
 } from "@/lib/api";
+import { obtenerMisPermisos } from "@/lib/api-permisos";
+import { puedeVer, puedeGestionarVehiculos, seccionTrasCambio } from "@/lib/permisos";
 import { BarraLateral, seccionesPermitidas } from "./barra-lateral";
 import { destinoDeVolver } from "@/lib/consultas-lista";
 import { Encabezado } from "./encabezado";
@@ -58,6 +60,8 @@ export function Panel({ consultaId = null }) {
   const [consultaAAvanzar, setConsultaAAvanzar] = useState(null);
 
   const [usuario, setUsuario] = useState(null); // { id, nombre, rol }
+  // { rol, secciones } de GET /api/permisos/mias; null mientras carga (el menú muestra la base).
+  const [permisos, setPermisos] = useState(null);
   const [verificando, setVerificando] = useState(true);
 
   const [resumen, setResumen] = useState(null);
@@ -81,14 +85,22 @@ export function Panel({ consultaId = null }) {
   const [nuevoDesde, setNuevoDesde] = useState({}); // marca "congelada" al entrar (resalta filas)
 
   const esAdmin = usuario?.rol === "admin";
-  // Clientes es solo del admin: si un asesor llega con esa sección elegida, cae en Resumen.
-  const seccion = seccionElegida === "clientes" && !esAdmin ? "resumen" : seccionElegida;
+  // Una sección que el usuario no puede ver cae en Resumen (con los permisos aún sin cargar, solo la base).
+  const permisosVigentes = permisos ?? { rol: usuario?.rol ?? "asesor", secciones: [] };
+  const seccion = seccionTrasCambio(seccionElegida, permisosVigentes);
 
+  // Los permisos se piden de nuevo al cambiar de sección: si el admin le sacó una al asesor, la pierde acá.
   const setSeccion = (nueva) => {
     if (nueva !== seccion) setSeccionAnterior(seccion);
     setSeccionElegida(nueva);
+    obtenerMisPermisos()
+      .then((p) => {
+        setPermisos(p);
+        setSeccionElegida((actual) => seccionTrasCambio(actual, p));
+      })
+      .catch(() => {});
   };
-  const destinoVolver = destinoDeVolver({ anterior: seccionAnterior, permitidas: seccionesPermitidas(esAdmin) });
+  const destinoVolver = destinoDeVolver({ anterior: seccionAnterior, permitidas: seccionesPermitidas(permisos) });
   const pantallaCompleta = seccion === "consultas";
 
   // Abre el legajo de una parte de pago: la piden Señas y Financiación.
@@ -118,6 +130,7 @@ export function Panel({ consultaId = null }) {
       .then((u) => {
         setUsuario(u);
         setVerificando(false);
+        obtenerMisPermisos().then(setPermisos).catch(() => {});
       })
       .catch(() => router.replace("/login"));
   }, [router]);
@@ -209,7 +222,7 @@ export function Panel({ consultaId = null }) {
         }}
         colapsada={colapsada}
         onColapsar={setColapsada}
-        esAdmin={esAdmin}
+        permisos={permisos}
         abierta={menuMovil}
         onCerrar={() => setMenuMovil(false)}
         novedades={novedades}
@@ -268,30 +281,30 @@ export function Panel({ consultaId = null }) {
                   onVerAvance={esAdmin ? verAvance : undefined}
                 />
               )}
-              {seccion === "clientes" && esAdmin && <SeccionClientes busqueda={busqueda} refrescar={refrescar} nuevoDesde={nuevoDesde.clientes} />}
-              {seccion === "financiacion" && esAdmin && (
+              {seccion === "clientes" && puedeVer(permisosVigentes, "clientes") && <SeccionClientes busqueda={busqueda} refrescar={refrescar} nuevoDesde={nuevoDesde.clientes} />}
+              {seccion === "financiacion" && puedeVer(permisosVigentes, "financiacion") && (
                 <SeccionFinanciacion busqueda={busqueda} refrescar={refrescar} onAbrirTramite={abrirParteDePago} />
               )}
-              {seccion === "tramites" && esAdmin && (
+              {seccion === "tramites" && puedeVer(permisosVigentes, "tramites") && (
                 <SeccionTramites onSenaCreada={irASenas} onTramiteCreado={irAlTramite} />
               )}
-              {seccion === "senas" && esAdmin && (
+              {seccion === "senas" && puedeVer(permisosVigentes, "senas") && (
                 <SeccionSenas
                   busqueda={busqueda}
-                  esAdmin={esAdmin}
+                  esAdmin
                   onAbrirTramite={abrirParteDePago}
                 />
               )}
-              {seccion === "documentos" && esAdmin && (
+              {seccion === "documentos" && puedeVer(permisosVigentes, "documentos") && (
                 <SeccionDocumentos
                   key={tramiteAAbrir?.id ?? "documentos"}
                   busqueda={busqueda}
-                  esAdmin={esAdmin}
+                  esAdmin
                   abrirTramite={tramiteAAbrir}
                 />
               )}
-              {seccion === "vehiculos" && <SeccionVehiculos vehiculos={vehiculos} busqueda={busqueda} onRecargar={cargar} esAdmin={esAdmin} />}
-              {seccion === "contabilidad" && esAdmin && <SeccionContabilidad />}
+              {seccion === "vehiculos" && <SeccionVehiculos vehiculos={vehiculos} busqueda={busqueda} onRecargar={cargar} esAdmin={puedeGestionarVehiculos(permisosVigentes)} />}
+              {seccion === "contabilidad" && puedeVer(permisosVigentes, "contabilidad") && <SeccionContabilidad />}
               {seccion === "descuentos" && (
                 <SeccionDescuentos
                   descuentos={descuentos}
@@ -303,7 +316,7 @@ export function Panel({ consultaId = null }) {
                 />
               )}
               {seccion === "asesores" && <SeccionAsesores asesores={asesores} busqueda={busqueda} onRecargar={cargar} esAdmin={esAdmin} />}
-              {seccion === "entregas" && esAdmin && <SeccionEntregas />}
+              {seccion === "entregas" && puedeVer(permisosVigentes, "entregas") && <SeccionEntregas />}
               {seccion === "configuracion" && esAdmin && (
                 <SeccionConfiguracion
                   usuario={usuario}

@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { UserPlus, Mail, Phone, Send, Loader2, Pencil, Trash2, KeyRound, ShieldCheck, ShieldOff, Lock, Link2, Check, Copy, AlertTriangle } from "lucide-react";
 import { crearAsesor, actualizarAsesor, eliminarAsesor } from "@/lib/api";
+import { obtenerSeccionesDeAsesores, obtenerSeccionesDeAsesor, guardarSeccionesDeAsesor } from "@/lib/api-permisos";
+import { SECCIONES_DELEGABLES, SECCIONES_INFO, seccionesParaEnviar, etiquetasDeAsesor } from "@/lib/permisos";
 import { Boton } from "../ui/boton";
 import { Tabla, FILA, CELDA } from "../ui/tabla";
 import { Modal, ModalPie } from "../ui/modal";
@@ -89,6 +91,47 @@ function LinkCaptacion({ slug }) {
   );
 }
 
+// Casillas de secciones de la ficha: solo para el admin, sobre un asesor con cuenta.
+function BloqueSecciones({ tieneCuenta, marcadas, cargando, onAlternar }) {
+  return (
+    <div className="rounded-xl border border-border bg-secondary/30 p-3.5 space-y-2.5">
+      <p className="text-xs font-medium text-foreground inline-flex items-center gap-1.5">
+        <ShieldCheck className="w-3.5 h-3.5" /> Secciones
+      </p>
+      {!tieneCuenta && <p className="text-xs text-muted-foreground">Primero creale una cuenta de acceso</p>}
+      {tieneCuenta && cargando && <p className="text-xs text-muted-foreground">Cargando…</p>}
+      <div className={`space-y-2 ${tieneCuenta ? "" : "opacity-50"}`}>
+        {SECCIONES_DELEGABLES.map((id) => (
+          <label key={id} className="flex items-start gap-2.5 cursor-pointer has-[:disabled]:cursor-not-allowed">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-foreground"
+              checked={marcadas.includes(id)}
+              disabled={!tieneCuenta || cargando}
+              onChange={() => onAlternar(id)}
+            />
+            <span className="min-w-0">
+              <span className="block text-sm text-foreground">{SECCIONES_INFO[id].etiqueta}</span>
+              <span className="block text-[11px] text-muted-foreground">{SECCIONES_INFO[id].descripcion}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Etiquetas de las secciones de un asesor en la lista (solo las ve el admin).
+function EtiquetasSecciones({ secciones }) {
+  return (
+    <div className="flex flex-wrap gap-1 mt-2">
+      {etiquetasDeAsesor(secciones).map((etiqueta) => (
+        <Insignia key={etiqueta} variante="neutral">{etiqueta}</Insignia>
+      ))}
+    </div>
+  );
+}
+
 export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = false }) {
   const [abierto, setAbierto] = useState(false);
   const [editId, setEditId] = useState(null); // null = alta, id = edicion
@@ -98,6 +141,23 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
   const [error, setError] = useState(null);
   const [borrandoId, setBorrandoId] = useState(null);
   const [aBorrar, setABorrar] = useState(null);
+  // Secciones de cada asesor, por id de usuario (solo el admin las pide).
+  const [seccionesPorUsuario, setSeccionesPorUsuario] = useState({});
+  const [usuarioEditado, setUsuarioEditado] = useState(null); // { usuarioId, tieneCuenta } del asesor abierto
+  const [seccionesOriginales, setSeccionesOriginales] = useState([]);
+  const [seccionesMarcadas, setSeccionesMarcadas] = useState([]);
+  const [cargandoSecciones, setCargandoSecciones] = useState(false);
+
+  const cargarSecciones = useCallback(() => {
+    if (!esAdmin) return Promise.resolve();
+    return obtenerSeccionesDeAsesores()
+      .then((mapa) => setSeccionesPorUsuario(mapa || {}))
+      .catch(() => {});
+  }, [esAdmin]);
+
+  useEffect(() => {
+    cargarSecciones();
+  }, [cargarSecciones]);
 
   const filtrados = useMemo(() => {
     const q = (busqueda || "").trim().toLowerCase();
@@ -120,6 +180,7 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
     setEditId(null);
     setOriginal(null);
     setForm(FORM_VACIO);
+    setUsuarioEditado(null);
     setError(null);
     setAbierto(true);
   }
@@ -138,6 +199,25 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
     });
     setError(null);
     setAbierto(true);
+
+    const conCuenta = Boolean(a.tieneCuenta && a.usuarioId != null);
+    setUsuarioEditado(esAdmin && !a.esAdmin ? { usuarioId: a.usuarioId, tieneCuenta: conCuenta } : null);
+    setSeccionesOriginales([]);
+    setSeccionesMarcadas([]);
+    if (esAdmin && conCuenta) {
+      setCargandoSecciones(true);
+      obtenerSeccionesDeAsesor(a.usuarioId)
+        .then((r) => {
+          setSeccionesOriginales(r?.secciones ?? []);
+          setSeccionesMarcadas(r?.secciones ?? []);
+        })
+        .catch((err) => setError(err.message || "No se pudieron leer las secciones del asesor."))
+        .finally(() => setCargandoSecciones(false));
+    }
+  }
+
+  function alternarSeccion(id) {
+    setSeccionesMarcadas((marcadas) => (marcadas.includes(id) ? marcadas.filter((x) => x !== id) : [...marcadas, id]));
   }
 
   function cambiar(campo, valor) {
@@ -163,6 +243,20 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
     try {
       if (editando) {
         await actualizarAsesor(editId, form);
+        const aEnviar = seccionesParaEnviar(seccionesMarcadas);
+        const cambiaron = aEnviar.join() !== seccionesParaEnviar(seccionesOriginales).join();
+        if (usuarioEditado?.tieneCuenta && !cargandoSecciones && cambiaron) {
+          try {
+            await guardarSeccionesDeAsesor(usuarioEditado.usuarioId, aEnviar);
+          } catch (err) {
+            // Los datos ya se guardaron: se recarga la lista y el modal sigue abierto con el error.
+            onRecargar?.();
+            setError(err.message || "Se guardó el asesor, pero no se pudieron guardar sus secciones.");
+            return;
+          }
+          cargarSecciones();
+          setSeccionesOriginales(aEnviar);
+        }
       } else {
         await crearAsesor(form);
       }
@@ -264,7 +358,10 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
                   <span className="inline-flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" /> {a.email}</span>
                 ) : "—"}
               </td>
-              <td className={CELDA}>{insigniaAcceso(a)}</td>
+              <td className={CELDA}>
+                {insigniaAcceso(a)}
+                {esAdmin && !a.esAdmin && <EtiquetasSecciones secciones={seccionesPorUsuario[a.usuarioId]} />}
+              </td>
               {esAdmin && (
                 <td className={CELDA}>
                   <div className="flex items-center justify-end gap-1.5">{accionesAsesor(a)}</div>
@@ -292,6 +389,7 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
                 </div>
                 {insigniaAcceso(a)}
               </div>
+              {esAdmin && !a.esAdmin && <EtiquetasSecciones secciones={seccionesPorUsuario[a.usuarioId]} />}
               <div className="flex flex-col gap-1 mt-2 text-xs text-muted-foreground">
                 {a.telefono && <span className="inline-flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 shrink-0" /> {a.telefono}</span>}
                 {a.email && <span className="inline-flex items-center gap-1.5 break-all"><Mail className="w-3.5 h-3.5 shrink-0" /> {a.email}</span>}
@@ -361,6 +459,15 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
                   : "Completá email + contraseña para darle acceso al panel. Si lo dejás vacío, el asesor queda sin acceso."}
               </p>
             </div>
+
+            {editando && usuarioEditado && (
+              <BloqueSecciones
+                tieneCuenta={usuarioEditado.tieneCuenta}
+                marcadas={seccionesMarcadas}
+                cargando={cargandoSecciones}
+                onAlternar={alternarSeccion}
+              />
+            )}
 
             {error && (
               <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-2.5 text-sm text-destructive">

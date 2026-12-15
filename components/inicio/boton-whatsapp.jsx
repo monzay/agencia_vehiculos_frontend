@@ -43,12 +43,14 @@ function BotonWhatsApp() {
         visible ? "opacity-100 translate-y-0" : "pointer-events-none opacity-0 translate-y-4"
       }`}
     >
+      <span aria-hidden="true" className="onda-whatsapp pointer-events-none absolute inset-0 rounded-full bg-[#25D366]" />
+      <span aria-hidden="true" className="onda-whatsapp pointer-events-none absolute inset-0 rounded-full bg-[#25D366]" />
       <a
         href={url}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Escribinos por WhatsApp"
-        className="group flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform duration-300 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform duration-300 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
         <IconoWhatsApp className="h-7 w-7" />
       </a>

@@ -239,6 +239,29 @@
     }
   }
 
+  /* Onda del botón de WhatsApp. Crece hasta 1.7 y no más: en celular el botón
+     queda a 20 px del borde y una escala mayor se cortaría. Parte en opacity 0
+     para que, con movimiento reducido, no quede ningún aro visible. */
+  .onda-whatsapp {
+    opacity: 0;
+    animation: onda-whatsapp 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  .onda-whatsapp + .onda-whatsapp {
+    animation-delay: -1.2s;
+  }
+
+  @keyframes onda-whatsapp {
+    0% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    100% {
+      transform: scale(1.7);
+      opacity: 0;
+    }
+  }
+
   @keyframes sway-pennant {
     0%, 100% { transform: rotate(-5deg); }
     50%      { transform: rotate(5deg);  }

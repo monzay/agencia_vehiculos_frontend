@@ -82,3 +82,23 @@ test("ya no existen el selector de asesor de la portada ni la foto vieja", () =>
   assert.equal(existsSync(ruta("components/inicio/selector-asesor.jsx")), false);
   assert.equal(existsSync(ruta("public/images/showroom.png")), false);
 });
+
+test("el botón de WhatsApp tiene dos ondas decorativas que no tapan el clic", () => {
+  const boton = fuente("components/inicio/boton-whatsapp.jsx");
+  const ondas = boton.match(/<span\b[^>]*onda-whatsapp[^>]*\/>/g) || [];
+  assert.equal(ondas.length, 2);
+  for (const onda of ondas) {
+    assert.match(onda, /aria-hidden="true"/);
+    assert.match(onda, /pointer-events-none/);
+  }
+});
+
+test("la onda de WhatsApp se define en globals.css y se repite sin fin", () => {
+  const css = normalizado("app/globals.css");
+  assert.match(css, /@keyframes onda-whatsapp\b/);
+  assert.match(css, /\.onda-whatsapp \{[^}]*animation: onda-whatsapp [^;]*\binfinite\b/);
+});
+
+test("la regla global de movimiento reducido sigue en globals.css", () => {
+  assert.match(normalizado("app/globals.css"), /@media \(prefers-reduced-motion: reduce\)/);
+});

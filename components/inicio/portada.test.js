@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { ENLACES_NAVEGACION, ENLACES_PIE, ENLACES_SOCIALES } from "../../lib/constantes.js";
 
 const ruta = (relativa) => new URL(`../../${relativa}`, import.meta.url);
 const fuente = (relativa) => readFileSync(ruta(relativa), "utf8");
@@ -282,4 +283,30 @@ test("los textos que ve el cliente no tienen palabras en inglés", () => {
       assert.doesNotMatch(visible, /titulo="Email"/, `${carpeta}/${archivo}: Email`);
     }
   }
+});
+
+test("las redes sociales de Ortega tienen su enlace real, en orden", () => {
+  assert.deepEqual(ENLACES_SOCIALES, [
+    { name: "Instagram", href: "https://www.instagram.com/ortega_automotores.ar/" },
+    { name: "Facebook", href: "https://www.facebook.com/Ortegaautomotores" },
+    { name: "TikTok", href: "https://www.tiktok.com/@ortega_automotores" },
+  ]);
+});
+
+test("Contacto y el pie usan RedesSociales, que abre en pestaña nueva y sin referrer", () => {
+  assert.match(fuente("components/inicio/seccion-contacto.jsx"), /<RedesSociales\b/);
+  assert.match(fuente("components/inicio/seccion-pie.jsx"), /<RedesSociales\b/);
+  const redes = fuente("components/inicio/redes-sociales.jsx");
+  assert.match(redes, /target="_blank"/);
+  assert.match(redes, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(redes, /^"use client"/);
+});
+
+test("la barra de arriba no tiene Financiación y el pie conserva el enlace a las cuotas", () => {
+  assert.deepEqual(
+    ENLACES_NAVEGACION.map((e) => e.name),
+    ["Catálogo", "Cómo comprar", "Entregas", "Nosotros", "Contacto"],
+  );
+  const enlacesPie = Object.values(ENLACES_PIE).flat();
+  assert.ok(enlacesPie.some((e) => e.name === "Consultar mis cuotas" && e.href === "/financiacion"));
 });

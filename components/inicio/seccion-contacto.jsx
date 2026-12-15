@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { ArrowRight, MapPin, Clock, Phone, Mail, ArrowUpRight } from "lucide-react";
 import { Boton } from "@/components/interfaz/boton";
 import { usarEnVista } from "@/hooks/usar-en-vista";
-import { INFO_NEGOCIO, ENLACES_SOCIALES } from "@/lib/constantes";
+import { INFO_NEGOCIO } from "@/lib/constantes";
+import { RedesSociales } from "./redes-sociales";
 import { usarUrlWhatsAppBot } from "@/hooks/usar-url-whatsapp-bot";
 import { obtenerUbicacion, obtenerHorarios } from "@/lib/api";
 import { textoDelDia } from "@/lib/horarios";
@@ -168,20 +169,7 @@ function SeccionContacto() {
               <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">
                 Redes
               </p>
-              <div className="mt-3 flex flex-wrap gap-5">
-                {ENLACES_SOCIALES.map((enlace) => (
-                  <a
-                    key={enlace.name}
-                    href={enlace.href || "#"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group inline-flex items-center gap-1 text-sm text-foreground hover:text-brand transition-colors"
-                  >
-                    {enlace.name}
-                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 transition-all group-hover:opacity-100 group-hover:translate-x-0" />
-                  </a>
-                ))}
-              </div>
+              <RedesSociales className="mt-3" />
             </div>
           </div>
 

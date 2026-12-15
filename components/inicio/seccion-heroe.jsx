@@ -96,8 +96,8 @@ function SeccionHeroe() {
         {/* Velos anclados al bloque, no a la capa que se mueve. El de arriba es
             corto para dar lectura a la navegación sin llegar al logo (empieza
             al 16% del alto, por eso no pasa del 15%). En mobile el de abajo funde la foto con el
-            fondo oscuro. Son dos velos; desde lg la foto va sin velo detrás del
-            texto, por pedido del dueño. */}
+            fondo oscuro; desde lg lo reemplaza un velo lateral, oscuro a la izquierda
+            donde va el texto, que se desvanece antes de llegar al logo. */}
         <div
           className="absolute inset-x-0 top-0 h-[6%] lg:h-[15%] pointer-events-none"
           style={{
@@ -115,6 +115,19 @@ function SeccionHeroe() {
               "color-mix(in oklab, var(--vino) 90%, transparent) 50%,",
               "color-mix(in oklab, var(--vino) 60%, transparent) 80%,",
               "transparent 100%)",
+            ].join(" "),
+          }}
+          aria-hidden="true"
+        />
+        <div
+          className="absolute inset-0 hidden pointer-events-none lg:block"
+          style={{
+            backgroundImage: [
+              "linear-gradient(to right,",
+              "color-mix(in oklab, var(--vino) 96%, transparent) 0%,",
+              "color-mix(in oklab, var(--vino) 92%, transparent) 30%,",
+              "color-mix(in oklab, var(--vino) 62%, transparent) 43%,",
+              "transparent 60%)",
             ].join(" "),
           }}
           aria-hidden="true"

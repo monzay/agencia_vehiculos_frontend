@@ -24,13 +24,23 @@ test("el encabezado usa una sola imagen", () => {
   assert.equal((fuente("components/inicio/seccion-heroe.jsx").match(/<Image\b/g) || []).length, 1);
 });
 
-test("el texto del encabezado ya no se empuja al pie y conserva las dos puntas", () => {
+test("el texto del encabezado va en una sola columna, alineado a la izquierda", () => {
   const heroe = fuente("components/inicio/seccion-heroe.jsx");
   const bloque = heroe.match(/className="(relative z-10 [^"]*)"/);
   assert.ok(bloque, "falta el bloque de texto del encabezado");
   assert.doesNotMatch(bloque[1], /\bmt-auto\b/);
+  assert.doesNotMatch(bloque[1], /\blg:flex-row\b/);
+  assert.doesNotMatch(bloque[1], /\blg:justify-between\b/);
   assert.doesNotMatch(bloque[1], /\blg:items-end\b/);
-  assert.match(bloque[1], /\blg:justify-between\b/);
+  assert.match(bloque[1], /\bflex-col\b/);
+  assert.match(bloque[1], /\blg:justify-center\b/);
+});
+
+test("desde lg la foto se corre a la derecha y el velo es lateral", () => {
+  const heroe = fuente("components/inicio/seccion-heroe.jsx");
+  assert.match(heroe, /lg:w-\[125%\]/);
+  assert.ok(heroe.includes("linear-gradient(to right,"));
+  assert.ok(heroe.includes("min(100svh,80vw)"));
 });
 
 test("Servicios tiene exactamente cuatro títulos, en orden", () => {

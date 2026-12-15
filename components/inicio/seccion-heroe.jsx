@@ -63,13 +63,16 @@ function SeccionHeroe() {
     `transition-all duration-700 ${retardo} ${estaVisible ? "opacity-100 translate-y-0" : `opacity-0 ${oculto}`}`;
 
   return (
-    <section data-fondo="vino" className="relative flex min-h-svh flex-col overflow-hidden bg-[var(--vino)] text-white lg:min-h-[max(100svh,38rem)]">
-      {/* El logo de la pared termina cerca del 35% del alto de la foto, así que el
-          texto no va encima: desde lg queda a media altura, por debajo del logo.
-          En mobile la foto es un bloque arriba y el texto sigue debajo; desde lg
-          la foto cubre toda la sección. En mobile el bloque crece para llenar el
-          alto libre; el tope de 150vw evita que, en celulares muy altos y
-          angostos, object-cover agrande la foto hasta cortar el logo. */}
+    <section data-fondo="vino" className="relative flex min-h-svh flex-col overflow-hidden bg-[var(--vino)] text-white lg:min-h-[max(min(100svh,80vw),38rem)]">
+      {/* El logo de la pared está en el centro de la foto. Desde lg el texto va en
+          una columna a la izquierda y la foto se agranda al 125% anclada a la
+          izquierda: así el logo queda a la derecha del texto, no debajo.
+          En mobile la foto es un bloque arriba y el texto sigue debajo; el bloque
+          crece para llenar el alto libre y el tope de 150vw evita que, en
+          celulares muy altos y angostos, object-cover agrande la foto hasta
+          cortar el logo. Desde lg el alto no pasa de 80vw: en pantallas más altas
+          que anchas, object-cover agrandaría la foto hasta cortar el logo a la
+          derecha. */}
       {/* Mobile: la foto empieza debajo de la barra fija. Sobre la pared oscura
           el nombre de la marca no llega a contraste, así que la barra queda
           sobre una franja vino. */}
@@ -77,7 +80,7 @@ function SeccionHeroe() {
 
       <div className="relative min-h-[40svh] max-h-[150vw] flex-1 overflow-hidden bg-[var(--vino)] lg:absolute lg:inset-0 lg:max-h-none lg:min-h-0 lg:flex-none">
         <div
-          className="absolute inset-0 will-change-transform"
+          className="absolute inset-y-0 left-0 w-full will-change-transform lg:w-[125%]"
           style={{ transform: `translate3d(0, ${desplazamiento}px, 0)` }}
         >
           <Image
@@ -85,16 +88,16 @@ function SeccionHeroe() {
             alt="Salón de Ortega Automotores con vehículos en exhibición"
             fill
             priority
-            sizes="100vw"
-            className="object-cover object-center"
+            sizes="(min-width: 1024px) 125vw, 100vw"
+            className="object-cover object-center lg:object-[0%_12%]"
           />
         </div>
 
         {/* Velos anclados al bloque, no a la capa que se mueve. El de arriba es
             corto para dar lectura a la navegación sin llegar al logo (empieza
             al 16% del alto, por eso no pasa del 15%). En mobile el de abajo funde la foto con el
-            fondo oscuro; desde lg lo reemplaza una franja oscura que arranca
-            debajo del logo y da contraste parejo al texto a media altura. */}
+            fondo oscuro; desde lg lo reemplaza un velo lateral, oscuro a la izquierda
+            donde va el texto, que se desvanece antes de llegar al logo. */}
         <div
           className="absolute inset-x-0 top-0 h-[6%] lg:h-[15%] pointer-events-none"
           style={{
@@ -120,18 +123,20 @@ function SeccionHeroe() {
           className="absolute inset-0 hidden pointer-events-none lg:block"
           style={{
             backgroundImage: [
-              "linear-gradient(to bottom,",
-              "transparent 33%,",
-              "color-mix(in oklab, var(--vino) 88%, transparent) 43%,",
-              "color-mix(in oklab, var(--vino) 88%, transparent) 75%,",
-              "color-mix(in oklab, var(--vino) 92%, transparent) 100%)",
+              "linear-gradient(to right,",
+              "color-mix(in oklab, var(--vino) 96%, transparent) 0%,",
+              "color-mix(in oklab, var(--vino) 92%, transparent) 30%,",
+              "color-mix(in oklab, var(--vino) 62%, transparent) 43%,",
+              "transparent 60%)",
             ].join(" "),
           }}
           aria-hidden="true"
         />
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-6 pb-[max(2.5rem,9svh)] pt-2 lg:flex-1 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:px-12 lg:pb-10 lg:pt-[calc(12svh+2.5rem)]">
+      {/* El max-w usa 72vw: en monitores muy anchos una columna centrada de
+          1400px llegaría hasta el logo; con 72vw el texto sigue pegado a la izquierda. */}
+      <div className="relative z-10 mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-6 pb-[max(2.5rem,9svh)] pt-2 lg:max-w-[max(1400px,72vw)] lg:flex-1 lg:justify-center lg:gap-8 lg:px-12 lg:pb-10 lg:pt-24">
         <div className="min-w-0">
           <div className={`mb-3 lg:mb-5 ${entrada("translate-y-4")}`}>
             <span className="inline-flex items-center gap-3 text-sm lg:text-base font-mono text-white/80">
@@ -142,7 +147,7 @@ function SeccionHeroe() {
           </div>
 
           <h1
-            className={`text-[clamp(3.6rem,min(8.4vw,12svh),8.5rem)] font-display text-white transition-all duration-1000 ${
+            className={`text-[clamp(3.6rem,min(8.4vw,12svh),8.5rem)] lg:text-[clamp(3.6rem,min(7.4vw,15svh),6.75rem)] font-display text-white transition-all duration-1000 ${
               estaVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
             }`}
           >
@@ -163,7 +168,7 @@ function SeccionHeroe() {
           </h1>
         </div>
 
-        <div className="flex flex-col gap-5 lg:max-w-sm lg:gap-6">
+        <div className="flex flex-col gap-5 lg:max-w-[min(30rem,40vw)] lg:gap-8">
           <p className={`text-base lg:text-lg text-white/85 leading-relaxed ${entrada("translate-y-4", "delay-200")}`}>
             Autos y motos nuevos y usados. Financiamiento flexible, aceptamos tu vehículo como
             parte de pago.

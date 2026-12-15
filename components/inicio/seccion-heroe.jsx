@@ -64,12 +64,12 @@ function SeccionHeroe() {
 
   return (
     <section className="relative flex min-h-svh flex-col overflow-hidden bg-[var(--tinta)] text-white lg:min-h-[max(100svh,38rem)]">
-      {/* El logo de la pared queda al centro de la foto, así que el texto va al
-          pie y no encima. En mobile la foto es un bloque arriba y el texto
-          sigue debajo; desde lg la foto cubre toda la sección. En mobile el
-          bloque crece para llenar el alto libre; el tope de 150vw evita que, en
-          celulares muy altos y angostos, object-cover agrande la foto hasta
-          cortar el logo. */}
+      {/* El logo de la pared termina cerca del 35% del alto de la foto, así que el
+          texto no va encima: desde lg queda a media altura, por debajo del logo.
+          En mobile la foto es un bloque arriba y el texto sigue debajo; desde lg
+          la foto cubre toda la sección. En mobile el bloque crece para llenar el
+          alto libre; el tope de 150vw evita que, en celulares muy altos y
+          angostos, object-cover agrande la foto hasta cortar el logo. */}
       {/* Mobile: la foto empieza debajo de la barra fija. Sobre la pared oscura
           el nombre de la marca no llega a contraste, así que la barra queda
           sobre una franja clara. */}
@@ -92,8 +92,9 @@ function SeccionHeroe() {
 
         {/* Velos anclados al bloque, no a la capa que se mueve. El de arriba es
             corto para dar lectura a la navegación sin llegar al logo (empieza
-            al 16% del alto, por eso no pasa del 15%). El de abajo asegura el contraste del texto y, en
-            mobile, funde la foto con el fondo oscuro. */}
+            al 16% del alto, por eso no pasa del 15%). En mobile el de abajo funde la foto con el
+            fondo oscuro; desde lg lo reemplaza una franja oscura que arranca
+            debajo del logo y da contraste parejo al texto a media altura. */}
         <div
           className="absolute inset-x-0 top-0 h-[6%] lg:h-[15%] pointer-events-none"
           style={{
@@ -103,7 +104,7 @@ function SeccionHeroe() {
           aria-hidden="true"
         />
         <div
-          className="absolute inset-x-0 bottom-0 h-[45%] lg:h-[66%] pointer-events-none"
+          className="absolute inset-x-0 bottom-0 h-[45%] pointer-events-none lg:hidden"
           style={{
             backgroundImage: [
               "linear-gradient(to top,",
@@ -115,9 +116,22 @@ function SeccionHeroe() {
           }}
           aria-hidden="true"
         />
+        <div
+          className="absolute inset-0 hidden pointer-events-none lg:block"
+          style={{
+            backgroundImage: [
+              "linear-gradient(to bottom,",
+              "transparent 33%,",
+              "color-mix(in oklab, var(--tinta) 88%, transparent) 43%,",
+              "color-mix(in oklab, var(--tinta) 88%, transparent) 75%,",
+              "color-mix(in oklab, var(--tinta) 92%, transparent) 100%)",
+            ].join(" "),
+          }}
+          aria-hidden="true"
+        />
       </div>
 
-      <div className="relative z-10 mx-auto mt-auto flex w-full max-w-[1400px] flex-col gap-5 px-6 pb-8 pt-2 lg:flex-row lg:items-end lg:justify-between lg:gap-12 lg:px-12 lg:pb-14 lg:pt-32">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-6 pb-[max(2.5rem,9svh)] pt-2 lg:flex-1 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:px-12 lg:pb-10 lg:pt-[calc(12svh+2.5rem)]">
         <div className="min-w-0">
           <div className={`mb-3 lg:mb-5 ${entrada("translate-y-4")}`}>
             <span className="inline-flex items-center gap-3 text-sm lg:text-base font-mono text-white/80">
@@ -128,7 +142,7 @@ function SeccionHeroe() {
           </div>
 
           <h1
-            className={`text-[clamp(3rem,6.4vw,6rem)] font-display font-black leading-[0.85] tracking-tighter text-white transition-all duration-1000 ${
+            className={`text-[clamp(3rem,min(6.4vw,9svh),6rem)] font-display font-black leading-[0.85] tracking-tighter text-white transition-all duration-1000 ${
               estaVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
             }`}
           >

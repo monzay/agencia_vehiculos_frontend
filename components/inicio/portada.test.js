@@ -24,6 +24,15 @@ test("el encabezado usa una sola imagen", () => {
   assert.equal((fuente("components/inicio/seccion-heroe.jsx").match(/<Image\b/g) || []).length, 1);
 });
 
+test("el texto del encabezado ya no se empuja al pie y conserva las dos puntas", () => {
+  const heroe = fuente("components/inicio/seccion-heroe.jsx");
+  const bloque = heroe.match(/className="(relative z-10 [^"]*)"/);
+  assert.ok(bloque, "falta el bloque de texto del encabezado");
+  assert.doesNotMatch(bloque[1], /\bmt-auto\b/);
+  assert.doesNotMatch(bloque[1], /\blg:items-end\b/);
+  assert.match(bloque[1], /\blg:justify-between\b/);
+});
+
 test("Servicios tiene exactamente cuatro títulos, en orden", () => {
   const servicios = fuente("components/inicio/seccion-servicios.jsx");
   const titulos = [...servicios.matchAll(/titulo:\s*"([^"]+)"/g)].map((m) => m[1]);

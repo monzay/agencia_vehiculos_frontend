@@ -499,7 +499,12 @@
 .portada-roja h3 { font-size: clamp(1.6rem, 2.4vw, 2.1rem); }
 .portada-roja .servicio h3 { font-size: clamp(2.3rem, 4.4vw, 4.3rem); }
 /* Nombre del vehículo en la tarjeta: nombres largos de dos líneas se leen cómodos. */
-.portada-roja #catalogo h3 { font-size: clamp(1.5rem, 2vw, 1.75rem); line-height: 1.05; }
+.portada-roja .tarjeta-vehiculo h3 { font-size: clamp(1.5rem, 2vw, 1.75rem); line-height: 1.05; }
+/* Los precios en Barlow Condensed salían con los dígitos pegados por el
+   tracking-tight de la utilidad: se les devuelve un respiro. */
+.portada-roja :is(p, dd).font-display { letter-spacing: 0.02em; }
+.portada-roja .listado h2 { font-size: clamp(3rem, 6.5vw, 6rem); }
+.portada-roja .ficha h1 { font-size: clamp(2.75rem, 5vw, 4.75rem); line-height: 1; }
 .portada-roja footer h3 { font-size: 1rem; letter-spacing: 0.04em; line-height: 1.2; }
 
 /* Preguntas: son frases largas, van en minúscula y en Barlow común. */
@@ -557,6 +562,25 @@
       animation: servicio-entra linear both;
       animation-timeline: --servicio;
       animation-range: entry 0% entry 40%;
+    }
+  }
+}
+
+/* Catálogo y ficha tienen una sola sección: el fondo recorre los cuatro rojos
+   con el scroll de la página. Sin soporte o con movimiento reducido queda el
+   bordó de data-fondo. */
+@keyframes fondo-recorre {
+  0% { background-color: var(--vino); }
+  35% { background-color: var(--bordo); }
+  65% { background-color: var(--granate); }
+  100% { background-color: var(--rojo-fondo); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .portada-roja.fondo-corrido {
+      animation: fondo-recorre linear both;
+      animation-timeline: scroll();
     }
   }
 }

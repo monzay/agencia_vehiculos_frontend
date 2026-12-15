@@ -164,18 +164,20 @@ test("ninguna regla de la portada roja queda fuera de .portada-roja", () => {
   }
 });
 
-test("las fuentes Barlow se cargan en la portada y no en el layout global", () => {
-  const pagina = fuente("app/page.jsx");
-  assert.match(pagina, /next\/font\/google/);
-  assert.match(pagina, /Barlow_Condensed\(/);
-  assert.match(pagina, /--font-barlow-condensed/);
-  assert.match(pagina, /--font-barlow"/);
+test("las fuentes Barlow viven en el módulo compartido y no en el layout global", () => {
+  const modulo = fuente("lib/fuentes-portada.js");
+  assert.match(modulo, /next\/font\/google/);
+  assert.match(modulo, /Barlow_Condensed\(/);
+  assert.match(modulo, /--font-barlow-condensed/);
+  assert.match(modulo, /--font-barlow"/);
   assert.doesNotMatch(fuente("app/layout.jsx"), /Barlow/);
 });
 
 test("la animación de Servicios solo corre con soporte de view() y sin pedido de menos movimiento", () => {
   // El encabezado del @supports también dice "animation-timeline:"; se lo nombra aparte para no contarlo.
-  const css = cssSinComentarios().replaceAll("@supports (animation-timeline: view())", "@supports (soporte)");
+  const css = cssSinComentarios()
+    .replaceAll("@supports (animation-timeline: view())", "@supports (soporte)")
+    .replace(/@media \(prefers-reduced-motion: no-preference\) \{ @supports \(animation-timeline: scroll\(\)\) \{.*?\} \} \}/, "");
   const sinMovimientoReducido = bloque(css, "@media (prefers-reduced-motion: no-preference)");
   const conSoporte = bloque(sinMovimientoReducido, "@supports (soporte)");
   assert.match(conSoporte, /animation-timeline:/);
@@ -196,7 +198,7 @@ test("los títulos de varias líneas tienen aire para las tildes y tienen escala
 test("las preguntas del acordeón le ganan a .font-display y el nombre de la tarjeta tiene cuerpo contenido", () => {
   const css = cssSinComentarios();
   assert.match(css, /\.portada-roja summary h3\.font-display \{[^}]*font-weight: 700/);
-  assert.match(css, /\.portada-roja #catalogo h3 \{ font-size: clamp\(1\.5rem, 2vw, 1\.75rem\); line-height: 1\.05; \}/);
+  assert.match(css, /\.portada-roja \.tarjeta-vehiculo h3 \{ font-size: clamp\(1\.5rem, 2vw, 1\.75rem\); line-height: 1\.05; \}/);
 });
 
 test("el botón de Contacto es blanco y los botones de la portada van en negrita", () => {

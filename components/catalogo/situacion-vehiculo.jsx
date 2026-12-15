@@ -32,14 +32,14 @@ function SituacionVehiculo({ situacion }) {
             />
           </div>
         )}
-        <p className="text-3xl lg:text-4xl font-display tracking-tight mb-3">{titulo}</p>
-        {nombre && <p className="text-lg font-display text-foreground mb-3">{nombre}</p>}
+        <p className="text-4xl lg:text-6xl uppercase font-display tracking-tight mb-3">{titulo}</p>
+        {nombre && <p className="text-2xl uppercase font-display text-foreground mb-3">{nombre}</p>}
         {detalle && <p className="text-sm text-muted-foreground mb-8">{detalle}</p>}
       </div>
 
       {parecidos.length > 0 && (
         <div className="mt-6 lg:mt-10">
-          <span className="block mb-6 font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">
+          <span className="block mb-6 font-mono text-xs tracking-[0.12em] uppercase text-muted-foreground">
             También te pueden interesar
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

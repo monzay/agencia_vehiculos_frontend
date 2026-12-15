@@ -38,7 +38,7 @@ function TarjetaVehiculo({ vehicle, index = 0 }) {
     <div
       ref={ref}
       style={{ transitionDelay: `${index * 100}ms` }}
-      className={`group relative transition-all duration-700 ${
+      className={`tarjeta-vehiculo group relative transition-all duration-700 ${
         estaVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-12"
       }`}
     >

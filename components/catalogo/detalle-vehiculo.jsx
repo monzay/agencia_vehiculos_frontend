@@ -27,10 +27,10 @@ function Especificacion({ icon: Icon, rotulo, children }) {
     <div className="flex items-start gap-3 border-t border-border pt-4">
       <Icon className="mt-0.5 w-4 h-4 text-brand shrink-0" strokeWidth={1.75} aria-hidden="true" />
       <div className="flex flex-col gap-1.5 min-w-0">
-        <span className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">
+        <span className="font-mono text-xs tracking-[0.12em] uppercase text-muted-foreground">
           {rotulo}
         </span>
-        <span className="text-sm text-foreground truncate">{children}</span>
+        <span className="text-base font-semibold text-foreground truncate">{children}</span>
       </div>
     </div>
   );
@@ -110,7 +110,7 @@ function DetalleVehiculo({ refVehiculo, origen }) {
   }, [refVehiculo, origen]);
 
   return (
-    <section className="relative pt-24 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-28">
+    <section className="ficha relative pt-24 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-28">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12">
         <Link
           href="/catalogo"
@@ -130,7 +130,7 @@ function DetalleVehiculo({ refVehiculo, origen }) {
 
         {!cargando && fallo && (
           <div className="py-24 text-center">
-            <p className="text-3xl lg:text-4xl font-display tracking-tight mb-3">
+            <p className="text-4xl lg:text-6xl uppercase font-display tracking-tight mb-3">
               No pudimos cargar el vehículo
             </p>
             <p className="text-sm text-muted-foreground mb-8">
@@ -150,7 +150,7 @@ function DetalleVehiculo({ refVehiculo, origen }) {
 
         {!cargando && !fallo && !situacion && !vehiculo && (
           <div className="py-24 text-center">
-            <p className="text-3xl lg:text-4xl font-display tracking-tight mb-3">
+            <p className="text-4xl lg:text-6xl uppercase font-display tracking-tight mb-3">
               Vehículo no encontrado
             </p>
             <p className="text-sm text-muted-foreground mb-8">
@@ -298,16 +298,16 @@ function DetalleContenido({ vehiculo, fotoActiva, setFotoActiva }) {
         {/* Descripción */}
         {vehiculo.descripcion && (
           <div className="mt-8 border-t border-border pt-5">
-            <span className="block mb-2 font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">
+            <span className="block mb-2 font-mono text-xs tracking-[0.12em] uppercase text-muted-foreground">
               Descripción
             </span>
-            <p className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed">{vehiculo.descripcion}</p>
+            <p className="text-base text-muted-foreground whitespace-pre-line leading-relaxed">{vehiculo.descripcion}</p>
           </div>
         )}
 
         {/* Precio + CTA */}
         <div className="mt-auto pt-10">
-          <span className="block mb-2 font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">
+          <span className="block mb-2 font-mono text-xs tracking-[0.12em] uppercase text-muted-foreground">
             Precio
           </span>
           {vehiculo.precio > 0 ? (
@@ -334,7 +334,7 @@ function DetalleContenido({ vehiculo, fotoActiva, setFotoActiva }) {
             <dl className="mb-6 grid max-w-md grid-cols-1 gap-x-6 gap-y-4 border-t border-border pt-4 min-[400px]:grid-cols-2">
               {condiciones.map(({ rotulo, valor }) => (
                 <div key={rotulo}>
-                  <dt className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">{rotulo}</dt>
+                  <dt className="font-mono text-xs tracking-[0.12em] uppercase text-muted-foreground">{rotulo}</dt>
                   <dd className="mt-1.5 text-xl font-display tracking-tight text-foreground">{formatearPrecio(valor)}</dd>
                 </div>
               ))}

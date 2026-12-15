@@ -1,4 +1,3 @@
-import { Barlow, Barlow_Condensed } from "next/font/google";
 import { FondoCambiante } from "@/components/inicio/fondo-cambiante";
 import { Navegacion } from "@/components/inicio/navegacion";
 import { SeccionHeroe } from "@/components/inicio/seccion-heroe";
@@ -11,15 +10,10 @@ import { SeccionPreguntas } from "@/components/inicio/seccion-preguntas";
 import { SeccionContacto } from "@/components/inicio/seccion-contacto";
 import { SeccionPie } from "@/components/inicio/seccion-pie";
 import { BotonWhatsApp } from "@/components/inicio/boton-whatsapp";
+import { clasesFuentesPortada } from "@/lib/fuentes-portada";
 
-// Las fuentes se cargan acá y no en el layout: solo `/` las usa, el catálogo y
-// el panel no deben descargarlas.
-const barlow = Barlow({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-barlow" });
-const barlowCondensed = Barlow_Condensed({
-  subsets: ["latin"],
-  weight: ["800"],
-  variable: "--font-barlow-condensed",
-});
+// Las fuentes viven en lib/fuentes-portada.js: las usan la portada, el catálogo
+// y la ficha. No van en el layout para que el panel no las descargue.
 
 // Orden de lectura: qué vendemos (hero, catálogo) → qué ofrecemos (servicios)
 // → prueba social (entregas) → quiénes somos → cómo se compra → objeciones
@@ -36,7 +30,7 @@ export default function Inicio() {
   // recorta igual, sin crear ese contexto.
   return (
     <FondoCambiante
-      className={`inicio portada-roja ${barlow.variable} ${barlowCondensed.variable} relative min-h-screen overflow-x-clip noise-overlay`}
+      className={`inicio portada-roja ${clasesFuentesPortada} relative min-h-screen overflow-x-clip noise-overlay`}
     >
       <Navegacion />
       <SeccionHeroe />

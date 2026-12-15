@@ -10,13 +10,13 @@ import { usarEnVista } from "@/hooks/usar-en-vista";
 // acá el hilo aparece solo como línea —el filo superior de la banda—, que es
 // justamente como se ve en las fotos del showroom.
 
-// Registro institucional: quiénes somos, qué hacemos y con qué objetivo. Nada
-// acá afirma más de lo que ya declara la sección de Servicios —revisión previa,
-// garantía, financiación, toma de usados—; si algo de eso cambia, cambia acá.
+// Registro cercano: quién atiende, qué se revisa y cómo se paga. Nada acá
+// afirma más de lo que ya declara la sección de Servicios —revisión previa,
+// financiación, toma de usados—; si algo de eso cambia, cambia acá.
 const PARRAFOS = [
-  "Somos una agencia familiar radicada en San Salvador de Jujuy, con showroom propio. Comercializamos autos y motos, 0 km y usados.",
-  "Cada unidad se revisa antes de publicarse y se entrega con garantía. Trabajamos con financiación bancaria o directa de la casa, y tomamos vehículos usados como parte de pago.",
-  "Nuestro objetivo es que cada cliente decida con la información completa: el estado real de la unidad, el precio final y las condiciones de pago, desde la primera consulta hasta la entrega.",
+  "En Ortega Automotores te atiende una familia de Jujuy. Tenemos showroom en San Salvador, con autos, camionetas y motos, 0 km y usados.",
+  "Revisamos cada vehículo antes de publicarlo. Si necesitás financiar, buscamos con vos una cuota que te quede cómoda; y si tenés un usado, lo tomamos como parte de pago.",
+  "Queremos que compres con tranquilidad: antes de firmar sabés cómo está el vehículo, cuánto sale y cómo lo pagás.",
 ];
 
 function SeccionNosotros() {
@@ -41,9 +41,9 @@ function SeccionNosotros() {
             </span>
 
             <h2 className="mt-8 font-display text-4xl md:text-5xl lg:text-6xl tracking-tight leading-[1.05] text-balance">
-              Una agencia familiar
+              Una familia jujeña
               <br />
-              de Jujuy.
+              que te acompaña.
             </h2>
           </div>
 

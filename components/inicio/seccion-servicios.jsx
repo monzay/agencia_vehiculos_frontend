@@ -1,5 +1,5 @@
 "use client";
-import { ShieldCheck, BadgeCheck, CreditCard, MessagesSquare, Truck, Repeat2 } from "lucide-react";
+import { ShieldCheck, CreditCard, MessagesSquare, Repeat2 } from "lucide-react";
 import { usarEnVista } from "@/hooks/usar-en-vista";
 
 // La sección va a sangre sobre el hormigón, no sobre el papel: es una banda de
@@ -10,10 +10,6 @@ import { usarEnVista } from "@/hooks/usar-en-vista";
 // Densidad antes que aire: ícono y título en la misma línea, padding corto y
 // el índice mono al margen. La versión anterior tenía celdas altas con el
 // ícono suelto arriba y media sección en blanco.
-//
-// TODO CONTENIDO: "Entrega en todo el país" hay que confirmarlo con la agencia
-// — el resto del sitio se presenta como una agencia de barrio de Jujuy, y
-// prometer envío nacional sin poder cumplirlo es un problema, no un beneficio.
 const SERVICIOS = [
   {
     icono: ShieldCheck,
@@ -21,24 +17,14 @@ const SERVICIOS = [
     texto: "Cada unidad pasa por revisión mecánica antes de publicarse. Si está en el catálogo, ya la revisamos.",
   },
   {
-    icono: BadgeCheck,
-    titulo: "Garantía",
-    texto: "Todo el stock sale con garantía, tanto los 0 km como los usados.",
-  },
-  {
     icono: CreditCard,
     titulo: "Financiación inmediata",
-    texto: "Bancaria o directa por la casa. Sabés la cuota final antes de firmar nada.",
+    texto: "Te ofrecemos las mejores financiaciones, con cuotas que te queden cómodas.",
   },
   {
     icono: MessagesSquare,
     titulo: "Atención personalizada",
     texto: "Un asesor te acompaña desde la primera consulta hasta que te llevás las llaves.",
-  },
-  {
-    icono: Truck,
-    titulo: "Entrega en todo el país",
-    texto: "Coordinamos el envío del vehículo a tu provincia si no podés venir al showroom.",
   },
   {
     icono: Repeat2,
@@ -86,32 +72,23 @@ function SeccionServicios() {
   return (
     <section id="servicios" className="relative bg-[var(--hormigon)] py-16 lg:py-24">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
-        {/* Encabezado de una línea: el titular a la izquierda y la bajada a la
-            derecha, sobre el mismo filo. Antes el titular ocupaba media fila y
-            la otra media quedaba vacía. */}
         <div
           ref={ref}
-          className={`flex flex-col gap-6 border-b border-border pb-8 lg:flex-row lg:items-end lg:justify-between lg:gap-16 lg:pb-10 transition-all duration-700 ${
+          className={`border-b border-border pb-8 lg:pb-10 transition-all duration-700 ${
             estaVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
           }`}
         >
-          <div>
-            <span className="inline-flex items-center gap-3 font-mono text-xs tracking-[0.22em] uppercase text-muted-foreground mb-5">
-              <span className="w-8 h-px bg-brand" />
-              Servicios que ofrecemos
-            </span>
-            <h2 className="text-3xl lg:text-5xl font-display tracking-tight">
-              Todo lo que necesitás.{" "}
-              <span className="text-muted-foreground">En un solo lugar.</span>
-            </h2>
-          </div>
-
-          <p className="max-w-sm text-sm leading-relaxed text-muted-foreground lg:text-right">
-            Seis cosas que resolvemos nosotros para que vos solo elijas el vehículo.
-          </p>
+          <span className="inline-flex items-center gap-3 font-mono text-xs tracking-[0.22em] uppercase text-muted-foreground mb-5">
+            <span className="w-8 h-px bg-brand" />
+            Servicios que ofrecemos
+          </span>
+          <h2 className="text-3xl lg:text-5xl font-display tracking-tight">
+            Todo lo que necesitás.{" "}
+            <span className="text-muted-foreground">En un solo lugar.</span>
+          </h2>
         </div>
 
-        <div className="mt-px grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-px grid grid-cols-1 gap-px bg-border sm:grid-cols-2">
           {SERVICIOS.map((servicio, i) => (
             <Servicio key={servicio.titulo} servicio={servicio} indice={i} />
           ))}

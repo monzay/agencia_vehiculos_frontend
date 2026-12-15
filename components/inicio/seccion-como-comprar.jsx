@@ -1,8 +1,5 @@
 "use client";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
-import { Boton } from "@/components/interfaz/boton";
-import { SelectorAsesor } from "@/components/inicio/selector-asesor";
 import { usarEnVista } from "@/hooks/usar-en-vista";
 
 // Dos columnas: la foto del showroom acompaña el recorrido —va sticky, así se
@@ -35,7 +32,7 @@ const PASOS = [
   },
   {
     titulo: "Retirás tu vehículo",
-    texto: "Te avisamos cuando la documentación está lista y venís a buscar las llaves.",
+    texto: "Apenas te aprueban la financiación, en 1 o 2 días ya te lo podés estar llevando.",
   },
 ];
 
@@ -59,7 +56,7 @@ function Paso({ paso, indice, ultimo }) {
         {!ultimo && <span className="w-px flex-1 bg-brand/25" aria-hidden="true" />}
       </div>
 
-      <div className={ultimo ? "pb-10" : "pb-9"}>
+      <div className="pb-9">
         <h3 className="font-display text-xl lg:text-2xl text-foreground">{paso.titulo}</h3>
         <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">{paso.texto}</p>
       </div>
@@ -108,16 +105,6 @@ function SeccionComoComprar() {
                 <Paso key={paso.titulo} paso={paso} indice={i} ultimo={i === PASOS.length - 1} />
               ))}
             </ol>
-
-            <SelectorAsesor cuerpo="Quería consultar por un vehículo.">
-              <Boton
-                size="lg"
-                className="bg-brand hover:bg-brand-light text-white h-12 lg:h-14 px-8 rounded-full text-sm lg:text-base group"
-              >
-                Empezar por WhatsApp
-                <ArrowRight className="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1" />
-              </Boton>
-            </SelectorAsesor>
           </div>
         </div>
       </div>

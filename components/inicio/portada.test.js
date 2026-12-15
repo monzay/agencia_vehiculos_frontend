@@ -36,10 +36,10 @@ test("el texto del encabezado va en una sola columna, alineado a la izquierda", 
   assert.match(bloque[1], /\blg:justify-center\b/);
 });
 
-test("desde lg la foto se corre a la derecha y el velo es lateral", () => {
+test("desde lg la foto se corre a la derecha y no lleva velo lateral", () => {
   const heroe = fuente("components/inicio/seccion-heroe.jsx");
   assert.match(heroe, /lg:w-\[125%\]/);
-  assert.ok(heroe.includes("linear-gradient(to right,"));
+  assert.ok(!heroe.includes("linear-gradient(to right,"));
   assert.ok(heroe.includes("min(100svh,80vw)"));
 });
 

@@ -1,14 +1,8 @@
 "use client";
 import { usarEnVista } from "@/hooks/usar-en-vista";
 
-// Única banda invertida de la portada: el canvas se da vuelta al negro de la
-// plataforma de exhibición. Hasta acá se habló del stock; de acá en más, de
-// quiénes lo venden. Cortar tres bloques claros seguidos es también lo que
-// evita que la página se lea como un solo plano.
-//
-// En fondo oscuro el rojo de marca no llega a contraste para texto, así que
-// acá el hilo aparece solo como línea —el filo superior de la banda—, que es
-// justamente como se ve en las fotos del showroom.
+// Sin banda propia: el fondo rojo lo pone el <main> de la portada (data-fondo),
+// y el texto va con los tokens normales, que ahí son claros.
 
 // Registro cercano: quién atiende, qué se revisa y cómo se paga. Nada acá
 // afirma más de lo que ya declara la sección de Servicios —revisión previa,
@@ -23,10 +17,7 @@ function SeccionNosotros() {
   const { ref, estaVisible } = usarEnVista();
 
   return (
-    <section id="nosotros" className="relative bg-[var(--tinta)] text-[var(--piso)]">
-      {/* El filo de la plataforma */}
-      <span className="absolute inset-x-0 top-0 h-px bg-brand" aria-hidden="true" />
-
+    <section id="nosotros" data-fondo="rojo" className="relative">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12 py-20 lg:py-28">
         <div
           ref={ref}
@@ -35,7 +26,7 @@ function SeccionNosotros() {
           }`}
         >
           <div className="lg:col-span-5">
-            <span className="inline-flex items-center gap-3 font-mono text-xs tracking-[0.22em] uppercase text-[var(--piso)]/45">
+            <span className="inline-flex items-center gap-3 font-mono text-xs tracking-[0.22em] uppercase text-muted-foreground">
               <span className="w-8 h-px bg-brand" />
               Quiénes somos
             </span>
@@ -50,7 +41,7 @@ function SeccionNosotros() {
           <div className="lg:col-span-7 flex flex-col justify-end">
             <div className="flex max-w-lg flex-col gap-6">
               {PARRAFOS.map((parrafo) => (
-                <p key={parrafo} className="text-base leading-[1.75] text-[var(--piso)]/65">
+                <p key={parrafo} className="text-base leading-[1.75] text-muted-foreground">
                   {parrafo}
                 </p>
               ))}

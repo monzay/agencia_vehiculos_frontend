@@ -63,7 +63,7 @@ function SeccionHeroe() {
     `transition-all duration-700 ${retardo} ${estaVisible ? "opacity-100 translate-y-0" : `opacity-0 ${oculto}`}`;
 
   return (
-    <section className="relative flex min-h-svh flex-col overflow-hidden bg-[var(--tinta)] text-white lg:min-h-[max(100svh,38rem)]">
+    <section data-fondo="vino" className="relative flex min-h-svh flex-col overflow-hidden bg-[var(--vino)] text-white lg:min-h-[max(100svh,38rem)]">
       {/* El logo de la pared termina cerca del 35% del alto de la foto, así que el
           texto no va encima: desde lg queda a media altura, por debajo del logo.
           En mobile la foto es un bloque arriba y el texto sigue debajo; desde lg
@@ -72,10 +72,10 @@ function SeccionHeroe() {
           angostos, object-cover agrande la foto hasta cortar el logo. */}
       {/* Mobile: la foto empieza debajo de la barra fija. Sobre la pared oscura
           el nombre de la marca no llega a contraste, así que la barra queda
-          sobre una franja clara. */}
-      <div className="h-16 shrink-0 bg-[var(--piso)] sm:h-20 lg:hidden" aria-hidden="true" />
+          sobre una franja vino. */}
+      <div className="h-16 shrink-0 bg-[var(--vino)] sm:h-20 lg:hidden" aria-hidden="true" />
 
-      <div className="relative min-h-[40svh] max-h-[150vw] flex-1 overflow-hidden bg-[var(--piso)] lg:absolute lg:inset-0 lg:max-h-none lg:min-h-0 lg:flex-none">
+      <div className="relative min-h-[40svh] max-h-[150vw] flex-1 overflow-hidden bg-[var(--vino)] lg:absolute lg:inset-0 lg:max-h-none lg:min-h-0 lg:flex-none">
         <div
           className="absolute inset-0 will-change-transform"
           style={{ transform: `translate3d(0, ${desplazamiento}px, 0)` }}
@@ -99,7 +99,7 @@ function SeccionHeroe() {
           className="absolute inset-x-0 top-0 h-[6%] lg:h-[15%] pointer-events-none"
           style={{
             backgroundImage:
-              "linear-gradient(to bottom, color-mix(in oklab, var(--piso) 95%, transparent) 60%, transparent 100%)",
+              "linear-gradient(to bottom, color-mix(in oklab, var(--vino) 95%, transparent) 60%, transparent 100%)",
           }}
           aria-hidden="true"
         />
@@ -108,9 +108,9 @@ function SeccionHeroe() {
           style={{
             backgroundImage: [
               "linear-gradient(to top,",
-              "var(--tinta) 0%,",
-              "color-mix(in oklab, var(--tinta) 90%, transparent) 50%,",
-              "color-mix(in oklab, var(--tinta) 60%, transparent) 80%,",
+              "var(--vino) 0%,",
+              "color-mix(in oklab, var(--vino) 90%, transparent) 50%,",
+              "color-mix(in oklab, var(--vino) 60%, transparent) 80%,",
               "transparent 100%)",
             ].join(" "),
           }}
@@ -122,9 +122,9 @@ function SeccionHeroe() {
             backgroundImage: [
               "linear-gradient(to bottom,",
               "transparent 33%,",
-              "color-mix(in oklab, var(--tinta) 88%, transparent) 43%,",
-              "color-mix(in oklab, var(--tinta) 88%, transparent) 75%,",
-              "color-mix(in oklab, var(--tinta) 92%, transparent) 100%)",
+              "color-mix(in oklab, var(--vino) 88%, transparent) 43%,",
+              "color-mix(in oklab, var(--vino) 88%, transparent) 75%,",
+              "color-mix(in oklab, var(--vino) 92%, transparent) 100%)",
             ].join(" "),
           }}
           aria-hidden="true"
@@ -142,7 +142,7 @@ function SeccionHeroe() {
           </div>
 
           <h1
-            className={`text-[clamp(3rem,min(6.4vw,9svh),6rem)] font-display font-black leading-[0.85] tracking-tighter text-white transition-all duration-1000 ${
+            className={`text-[clamp(3.6rem,min(8.4vw,12svh),8.5rem)] font-display text-white transition-all duration-1000 ${
               estaVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
             }`}
           >
@@ -183,7 +183,7 @@ function SeccionHeroe() {
             <Boton
               size="lg"
               variant="outline"
-              className="h-12 lg:h-14 px-6 lg:px-8 text-sm lg:text-base rounded-full border-white bg-transparent text-white hover:bg-white/10 hover:text-white"
+              className="h-12 lg:h-14 px-6 lg:px-8 text-sm lg:text-base font-bold rounded-full border-white bg-transparent text-white hover:bg-white/10 hover:text-white"
               asChild
             >
               <a href="#contacto">

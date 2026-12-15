@@ -78,7 +78,7 @@ function SeccionContacto() {
   const hayUbicacion = Boolean(direccion || mapaEmbebido);
 
   return (
-    <section id="contacto" className="relative py-20 lg:py-28">
+    <section id="contacto" data-fondo="rojo" className="relative py-20 lg:py-28">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
         <div className="mb-12 lg:mb-16 max-w-3xl">
           <span className="inline-flex items-center gap-3 text-sm font-mono text-muted-foreground mb-6">

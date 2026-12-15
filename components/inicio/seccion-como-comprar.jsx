@@ -68,7 +68,7 @@ function SeccionComoComprar() {
   const { ref, estaVisible } = usarEnVista();
 
   return (
-    <section id="como-comprar" className="relative py-24 lg:py-32">
+    <section id="como-comprar" data-fondo="bordo" className="relative py-24 lg:py-32">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
           <div className="lg:col-span-5">

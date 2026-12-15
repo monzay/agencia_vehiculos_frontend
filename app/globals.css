@@ -407,6 +407,160 @@
   --ring: var(--rojo);
 }
 
+/* ── PORTADA ROJA — solo el <main> de `/` ───────────────────────────────────
+   Va al lado de .inicio (que también usa el catálogo) y cambia el valor de las
+   variables, así tarjeta, barra, encabezado de sección, pie y botón de WhatsApp
+   se ven rojos sin editarse. Toda regla de esta portada cuelga de
+   .portada-roja: en /catalogo, las fichas y el panel no cambia nada.
+   Las reglas van sin capa para ganarle a las utilidades de Tailwind (que viven
+   en @layer utilities) sin recurrir a !important. */
+.portada-roja {
+  --vino: #3a0510;
+  --bordo: #6d0a1c;
+  --granate: #4d0715;
+  --rojo-fondo: #b80d24;
+  --vivo: #f02a3f;
+  --asfalto: #1c0308;
+  --sobre-vivo: #250207;
+  --rosa: #ffd9d4;
+  --velo: rgb(28 3 8 / 0.45);
+
+  --piso: var(--vino);
+  --tinta: #fff;
+  --humo: var(--rosa);
+  --linea: rgb(255 217 212 / 0.28);
+  --hormigon: var(--velo);
+
+  --background: var(--vino);
+  --foreground: #fff;
+  --card: var(--asfalto);
+  --card-foreground: #fff;
+  --popover: var(--asfalto);
+  --popover-foreground: #fff;
+  --secondary: var(--velo);
+  --secondary-foreground: #fff;
+  --muted: var(--velo);
+  --muted-foreground: var(--rosa);
+  --accent: var(--velo);
+  --accent-foreground: #fff;
+  --border: var(--linea);
+  --input: var(--linea);
+  --ring: #fff;
+  --primary: var(--vivo);
+  --primary-foreground: var(--sobre-vivo);
+  /* --brand se usa como texto y como línea: un rosa claro que llega a AA sobre
+     los cuatro tonos y sobre el asfalto. */
+  --brand: #ffcfca;
+  --brand-light: #ff5f6b;
+
+  font-family: var(--font-barlow), system-ui, sans-serif;
+  font-weight: 500;
+  transition: background-color 0.9s;
+}
+
+.portada-roja[data-fondo="vino"] { background-color: var(--vino); }
+.portada-roja[data-fondo="bordo"] { background-color: var(--bordo); }
+.portada-roja[data-fondo="granate"] { background-color: var(--granate); }
+.portada-roja[data-fondo="rojo"] { background-color: var(--rojo-fondo); }
+
+/* Tipografía: Barlow para todo y Barlow Condensed 800 para títulos, precio y
+   nombre de la marca. Se pisan font-sans/font-mono/font-display acá adentro. */
+.portada-roja .font-sans,
+.portada-roja .font-mono {
+  font-family: var(--font-barlow), system-ui, sans-serif;
+}
+
+.portada-roja .font-display,
+.portada-roja h1,
+.portada-roja h2,
+.portada-roja h3 {
+  font-family: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
+  font-weight: 800;
+}
+
+.portada-roja h1,
+.portada-roja h2,
+.portada-roja h3 {
+  text-transform: uppercase;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* Una sola escala para los h2 de todas las secciones. */
+/* Con 0,9 las tildes y la Ñ en mayúscula tocan la línea de arriba. */
+.portada-roja h2,
+.portada-roja h3 { line-height: 1; }
+.portada-roja h2 { font-size: clamp(3rem, 8vw, 7.5rem); }
+/* Nosotros (5/12, con salto de línea) y Preguntas (4/12) llevan el título en una columna angosta: con la escala común no entra o ocupa demasiadas líneas. */
+.portada-roja #preguntas h2 { font-size: clamp(3rem, 5.5vw, 5rem); }
+.portada-roja #nosotros h2 { font-size: clamp(3rem, 4.4vw, 4.5rem); }
+/* La letra angosta pide más cuerpo que el que traen las utilidades. */
+.portada-roja h3 { font-size: clamp(1.6rem, 2.4vw, 2.1rem); }
+.portada-roja .servicio h3 { font-size: clamp(2.3rem, 4.4vw, 4.3rem); }
+/* Nombre del vehículo en la tarjeta: nombres largos de dos líneas se leen cómodos. */
+.portada-roja #catalogo h3 { font-size: clamp(1.5rem, 2vw, 1.75rem); line-height: 1.05; }
+.portada-roja footer h3 { font-size: 1rem; letter-spacing: 0.04em; line-height: 1.2; }
+
+/* Preguntas: son frases largas, van en minúscula y en Barlow común. */
+/* h3.font-display: sin eso, `.font-display` (misma especificidad base) lo deja en Condensed. */
+.portada-roja summary h3.font-display {
+  font-family: var(--font-barlow), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.portada-roja .servicio p { font-size: 1.15rem; line-height: 1.4; max-width: 42ch; }
+
+/* Botones y rótulos con relleno de marca: el relleno pasa a rojo vivo con
+   texto oscuro; al apuntarlos se invierten a blanco con texto vino. Pisa
+   text-white, hover:bg-white y hover:text-brand de los componentes. */
+.portada-roja .bg-brand.text-white {
+  background-color: var(--vivo);
+  color: var(--sobre-vivo);
+  font-weight: 700;
+}
+.portada-roja a.bg-brand.text-white:is(:hover, :focus-visible),
+.portada-roja button.bg-brand.text-white:is(:hover, :focus-visible) {
+  background-color: #fff;
+  color: var(--vino);
+}
+
+/* En Contacto el rojo vivo se pierde sobre el fondo rojo: botón blanco. */
+.portada-roja #contacto .bg-brand.text-white {
+  background-color: #fff;
+  color: var(--vino);
+}
+.portada-roja #contacto a.bg-brand.text-white:is(:hover, :focus-visible),
+.portada-roja #contacto button.bg-brand.text-white:is(:hover, :focus-visible) {
+  background-color: var(--asfalto);
+  color: #fff;
+}
+
+.portada-roja footer { background-color: var(--asfalto); }
+
+/* Servicios: el contenido de cada bloque sube y aparece mientras el bloque
+   entra (se completa al 40 % de entrado). Sin soporte de view() o con
+   movimiento reducido no hay animación: todo queda visible y quieto. */
+@keyframes servicio-entra {
+  from { transform: translateY(4rem); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .portada-roja .servicio { view-timeline-name: --servicio; }
+    .portada-roja .servicio > * {
+      animation: servicio-entra linear both;
+      animation-timeline: --servicio;
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+
 /* ── CATÁLOGO — dirección "showroom nocturno" ──────────────────────────────
    El local de noche: las luces apagadas salvo una que barre la chapa. Canvas
    grafito profundo y el rojo del logo como único acento.

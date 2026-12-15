@@ -55,10 +55,152 @@ test("Servicios dice el texto exacto de financiación", () => {
   assert.ok(normalizado("components/inicio/seccion-servicios.jsx").includes(TEXTO_FINANCIACION));
 });
 
-test("Servicios se ve en dos columnas como máximo", () => {
+test("Servicios se ve en una columna y, desde lg, en doce con bloques de 7, 5, 5 y 7", () => {
   const servicios = fuente("components/inicio/seccion-servicios.jsx");
-  assert.match(servicios, /grid-cols-1[^"]*sm:grid-cols-2/);
+  assert.match(servicios, /grid-cols-1[^"]*lg:grid-cols-12/);
   assert.doesNotMatch(servicios, /lg:grid-cols-3/);
+  const anchos = [...servicios.matchAll(/lg:col-span-(\d+)/g)].map((m) => m[1]);
+  assert.deepEqual(anchos, ["7", "5", "5", "7"]);
+});
+
+test("Servicios titula 'Todo lo que necesitás' sin bajada, sin numeración ni íconos", () => {
+  const servicios = fuente("components/inicio/seccion-servicios.jsx");
+  assert.match(servicios, /<h2[^>]*>\s*Todo lo que necesitás\s*<\/h2>/);
+  assert.doesNotMatch(servicios, /En un solo lugar/);
+  assert.doesNotMatch(servicios, /lucide-react/);
+  assert.doesNotMatch(servicios, /padStart/);
+  assert.doesNotMatch(servicios, /overflow-hidden/);
+});
+
+// ── Rediseño: tipografía, Servicios en bloques y fondo que cambia ──────────
+
+const FONDOS_POR_SECCION = {
+  "seccion-heroe": "vino",
+  "seccion-catalogo": "bordo",
+  "seccion-servicios": "granate",
+  "seccion-entregas": "bordo",
+  "seccion-nosotros": "rojo",
+  "seccion-como-comprar": "bordo",
+  "seccion-preguntas": "vino",
+  "seccion-contacto": "rojo",
+};
+
+// Devuelve el texto que está entre las llaves balanceadas que siguen a `encabezado`.
+const bloque = (css, encabezado) => {
+  const inicio = css.indexOf(encabezado);
+  assert.notEqual(inicio, -1, `falta ${encabezado}`);
+  const abre = css.indexOf("{", inicio);
+  let profundidad = 0;
+  for (let i = abre; i < css.length; i++) {
+    if (css[i] === "{") profundidad++;
+    if (css[i] === "}" && --profundidad === 0) return css.slice(abre + 1, i);
+  }
+  throw new Error(`llaves sin cerrar en ${encabezado}`);
+};
+
+const cssSinComentarios = () => normalizado("app/globals.css").replace(/\/\*.*?\*\//g, "");
+
+test("la portada usa el contenedor del fondo cambiante con la clase portada-roja", () => {
+  const pagina = fuente("app/page.jsx");
+  assert.match(pagina, /<FondoCambiante\b[^>]*portada-roja/);
+  assert.ok(existsSync(ruta("components/inicio/fondo-cambiante.jsx")));
+});
+
+test("el fondo cambiante observa las secciones con una línea a media pantalla", () => {
+  const codigo = fuente("components/inicio/fondo-cambiante.jsx");
+  assert.match(codigo, /^"use client"/);
+  assert.match(codigo, /new IntersectionObserver/);
+  assert.match(codigo, /section\[data-fondo\]/);
+  assert.match(codigo, /-50% 0px -50% 0px/);
+  assert.match(codigo, /\.disconnect\(\)/);
+});
+
+test("cada sección de la portada declara su fondo", () => {
+  for (const [archivo, fondo] of Object.entries(FONDOS_POR_SECCION)) {
+    assert.match(
+      fuente(`components/inicio/${archivo}.jsx`),
+      new RegExp(`<section\\b[^>]*data-fondo="${fondo}"`),
+      archivo,
+    );
+  }
+  assert.doesNotMatch(fuente("components/inicio/seccion-pie.jsx"), /data-fondo/);
+});
+
+test("globals.css define los cuatro tonos y el main cambia de color por data-fondo", () => {
+  const css = cssSinComentarios();
+  for (const [nombre, valor] of [
+    ["vino", "#3a0510"],
+    ["bordo", "#6d0a1c"],
+    ["granate", "#4d0715"],
+    ["rojo-fondo", "#b80d24"],
+  ]) {
+    assert.match(css, new RegExp(`--${nombre}: ${valor}`), nombre);
+  }
+  for (const fondo of ["vino", "bordo", "granate", "rojo"]) {
+    assert.match(css, new RegExp(`\\.portada-roja\\[data-fondo="${fondo}"\\]`), fondo);
+  }
+  assert.match(css, /transition: background-color 0?\.9s/);
+});
+
+test("ninguna regla de la portada roja queda fuera de .portada-roja", () => {
+  const css = cssSinComentarios();
+  const selectores = [...css.matchAll(/([^{}@;]+)\{/g)].map((m) => m[1].trim());
+  const propios = selectores.filter((s) => /data-fondo|\.servicio\b/.test(s));
+  assert.ok(propios.length > 0);
+  for (const selector of propios) {
+    for (const parte of selector.split(",")) {
+      assert.match(parte, /\.portada-roja\b/, `selector suelto: ${parte.trim()}`);
+    }
+  }
+});
+
+test("las fuentes Barlow se cargan en la portada y no en el layout global", () => {
+  const pagina = fuente("app/page.jsx");
+  assert.match(pagina, /next\/font\/google/);
+  assert.match(pagina, /Barlow_Condensed\(/);
+  assert.match(pagina, /--font-barlow-condensed/);
+  assert.match(pagina, /--font-barlow"/);
+  assert.doesNotMatch(fuente("app/layout.jsx"), /Barlow/);
+});
+
+test("la animación de Servicios solo corre con soporte de view() y sin pedido de menos movimiento", () => {
+  // El encabezado del @supports también dice "animation-timeline:"; se lo nombra aparte para no contarlo.
+  const css = cssSinComentarios().replaceAll("@supports (animation-timeline: view())", "@supports (soporte)");
+  const sinMovimientoReducido = bloque(css, "@media (prefers-reduced-motion: no-preference)");
+  const conSoporte = bloque(sinMovimientoReducido, "@supports (soporte)");
+  assert.match(conSoporte, /animation-timeline:/);
+  assert.equal(
+    (css.match(/animation-timeline:/g) || []).length,
+    (conSoporte.match(/animation-timeline:/g) || []).length,
+    "hay un animation-timeline fuera del bloque protegido",
+  );
+});
+
+test("los títulos de varias líneas tienen aire para las tildes y tienen escala reducida en columnas angostas", () => {
+  const css = cssSinComentarios();
+  assert.match(css, /\.portada-roja h2, \.portada-roja h3 \{ line-height: 1; \}/);
+  assert.match(css, /\.portada-roja #preguntas h2 \{ font-size: clamp\(/);
+  assert.match(css, /\.portada-roja #nosotros h2 \{ font-size: clamp\(/);
+});
+
+test("las preguntas del acordeón le ganan a .font-display y el nombre de la tarjeta tiene cuerpo contenido", () => {
+  const css = cssSinComentarios();
+  assert.match(css, /\.portada-roja summary h3\.font-display \{[^}]*font-weight: 700/);
+  assert.match(css, /\.portada-roja #catalogo h3 \{ font-size: clamp\(1\.5rem, 2vw, 1\.75rem\); line-height: 1\.05; \}/);
+});
+
+test("el botón de Contacto es blanco y los botones de la portada van en negrita", () => {
+  const css = cssSinComentarios();
+  assert.match(css, /\.portada-roja #contacto \.bg-brand\.text-white \{ background-color: #fff; color: var\(--vino\); \}/);
+  assert.match(css, /\.portada-roja #contacto a\.bg-brand\.text-white:is\(:hover, :focus-visible\)[^{]*\{ background-color: var\(--asfalto\); color: #fff; \}/);
+  assert.match(css, /\.portada-roja \.bg-brand\.text-white \{[^}]*font-weight: 700/);
+  assert.match(fuente("components/inicio/seccion-heroe.jsx"), /variant="outline"[\s\S]*?font-bold/);
+});
+
+test("los componentes compartidos con el catálogo no se visten desde sus archivos", () => {
+  for (const archivo of ["tarjeta-vehiculo", "encabezado-seccion", "navegacion", "seccion-pie", "boton-whatsapp"]) {
+    assert.doesNotMatch(fuente(`components/inicio/${archivo}.jsx`), /portada-roja|data-fondo/, archivo);
+  }
 });
 
 test("Quiénes somos tiene el título nuevo y no nombra la garantía", () => {

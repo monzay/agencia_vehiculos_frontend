@@ -70,7 +70,7 @@ function SeccionPreguntas() {
   const { ref, estaVisible } = usarEnVista();
 
   return (
-    <section id="preguntas" className="relative py-20 lg:py-28">
+    <section id="preguntas" data-fondo="vino" className="relative py-20 lg:py-28">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-20">
           <div className="lg:col-span-4">

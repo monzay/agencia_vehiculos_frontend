@@ -63,7 +63,7 @@ function SeccionEntregas() {
   const vacia = entregas !== null && entregas.length === 0;
 
   return (
-    <section id="entregas" className="relative py-14 sm:py-20 lg:py-24">
+    <section id="entregas" data-fondo="bordo" className="relative py-14 sm:py-20 lg:py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
         <div className="flex items-end justify-between mb-8 sm:mb-12 lg:mb-14">
           <div>

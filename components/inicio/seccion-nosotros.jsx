@@ -8,7 +8,7 @@ import { usarEnVista } from "@/hooks/usar-en-vista";
 // afirma más de lo que ya declara la sección de Servicios —revisión previa,
 // financiación, toma de usados—; si algo de eso cambia, cambia acá.
 const PARRAFOS = [
-  "En Ortega Automotores te atiende una familia de Jujuy. Tenemos showroom en San Salvador, con autos, camionetas y motos, 0 km y usados.",
+  "En Ortega Automotores te atiende una familia de Jujuy. Tenemos salón de ventas en San Salvador, con autos, camionetas y motos, 0 km y usados.",
   "Revisamos cada vehículo antes de publicarlo. Si necesitás financiar, buscamos con vos una cuota que te quede cómoda; y si tenés un usado, lo tomamos como parte de pago.",
   "Queremos que compres con tranquilidad: antes de firmar sabés cómo está el vehículo, cuánto sale y cómo lo pagás.",
 ];

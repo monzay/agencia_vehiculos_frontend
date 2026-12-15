@@ -20,11 +20,11 @@ const PASOS = [
   },
   {
     titulo: "Consultás por WhatsApp",
-    texto: "Tocás «Consultar» en la ficha y se abre el chat con la referencia del vehículo ya cargada.",
+    texto: "Tocás «Consultar» en la ficha y se abre la conversación con la referencia del vehículo ya cargada.",
   },
   {
     titulo: "Te atiende un asesor",
-    texto: "Alguien del equipo te responde, te saca las dudas y coordinan el día para verlo en el showroom.",
+    texto: "Alguien del equipo te responde, te saca las dudas y coordinan el día para verlo en el salón.",
   },
   {
     titulo: "Acordás la forma de pago",
@@ -75,7 +75,7 @@ function SeccionComoComprar() {
             <div className="relative aspect-4/3 lg:aspect-[3/4] overflow-hidden bg-secondary lg:sticky lg:top-28">
               <Image
                 src="/images/showroom-camioneta.png"
-                alt="Camioneta en exhibición en el showroom de Ortega Automotores"
+                alt="Camioneta en exhibición en el salón de Ortega Automotores"
                 fill
                 sizes="(max-width: 1024px) 100vw, 40vw"
                 className="object-cover"

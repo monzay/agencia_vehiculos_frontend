@@ -33,8 +33,8 @@ function SeccionCatalogo() {
         <EncabezadoSeccion
           eyebrow="Catálogo"
           title="Últimos ingresos"
-          subtitle="al showroom."
-          description="Todo lo que ves está en el showroom. Autos y motos, 0 km y usados, con garantía."
+          subtitle="al salón."
+          description="Todo lo que ves está en el salón. Autos y motos, 0 km y usados, con garantía."
         />
 
         {vehiculos === null ? (

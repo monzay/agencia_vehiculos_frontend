@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 const ruta = (relativa) => new URL(`../../${relativa}`, import.meta.url);
 const fuente = (relativa) => readFileSync(ruta(relativa), "utf8");
@@ -224,7 +224,7 @@ test("Quiénes somos tiene el título nuevo y no nombra la garantía", () => {
 test("Quiénes somos dice los tres párrafos nuevos", () => {
   const nosotros = normalizado("components/inicio/seccion-nosotros.jsx");
   for (const parrafo of [
-    "En Ortega Automotores te atiende una familia de Jujuy. Tenemos showroom en San Salvador, con autos, camionetas y motos, 0 km y usados.",
+    "En Ortega Automotores te atiende una familia de Jujuy. Tenemos salón de ventas en San Salvador, con autos, camionetas y motos, 0 km y usados.",
     "Revisamos cada vehículo antes de publicarlo. Si necesitás financiar, buscamos con vos una cuota que te quede cómoda; y si tenés un usado, lo tomamos como parte de pago.",
     "Queremos que compres con tranquilidad: antes de firmar sabés cómo está el vehículo, cuánto sale y cómo lo pagás.",
   ]) {
@@ -264,4 +264,22 @@ test("la onda de WhatsApp se define en globals.css y se repite sin fin", () => {
 
 test("la regla global de movimiento reducido sigue en globals.css", () => {
   assert.match(normalizado("app/globals.css"), /@media \(prefers-reduced-motion: reduce\)/);
+});
+
+test("los textos que ve el cliente no tienen palabras en inglés", () => {
+  const carpetas = ["components/inicio", "components/catalogo"];
+  for (const carpeta of carpetas) {
+    const archivos = readdirSync(ruta(carpeta)).filter((n) => n.endsWith(".jsx") && !n.includes(".test."));
+    assert.ok(archivos.length > 0, carpeta);
+    for (const archivo of archivos) {
+      const visible = fuente(`${carpeta}/${archivo}`)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/(^|[^:])\/\/.*$/gm, "$1")
+        .replace(/\/images\/[^"'`\s)]*/g, "");
+      assert.doesNotMatch(visible, /showroom/i, `${carpeta}/${archivo}: showroom`);
+      assert.doesNotMatch(visible, /\bonline\b/i, `${carpeta}/${archivo}: online`);
+      assert.doesNotMatch(visible, /rotulo="Stock"/, `${carpeta}/${archivo}: Stock`);
+      assert.doesNotMatch(visible, /titulo="Email"/, `${carpeta}/${archivo}: Email`);
+    }
+  }
 });

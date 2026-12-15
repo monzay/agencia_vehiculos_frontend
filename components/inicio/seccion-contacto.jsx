@@ -17,7 +17,7 @@ import { textoDelDia } from "@/lib/horarios";
 // domingo, que es como lo lee una persona.
 const ORDEN = [1, 2, 3, 4, 5, 6, 0];
 // El CTA salta derecho al bot, igual que el botón flotante: sin paso intermedio.
-const MENSAJE_WHATSAPP = `Hola ${INFO_NEGOCIO.name}! Me gustaría coordinar una visita al showroom.`;
+const MENSAJE_WHATSAPP = `Hola ${INFO_NEGOCIO.name}! Me gustaría coordinar una visita al salón.`;
 const NOMBRE_DIA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
 function lineasDeHorarios(horarios) {
@@ -97,7 +97,7 @@ function SeccionContacto() {
           </h2>
 
           <p className="mt-6 max-w-xl text-base lg:text-lg text-muted-foreground leading-relaxed">
-            Escribinos y coordinamos el día para que veas el vehículo en el showroom.
+            Escribinos y coordinamos el día para que veas el vehículo en el salón.
           </p>
 
           <div className="mt-8">
@@ -154,7 +154,7 @@ function SeccionContacto() {
             {/* El email solo aparece si está cargado: mostrar uno inventado es
                 peor que no mostrar ninguno. Se completa en lib/constantes.js. */}
             {INFO_NEGOCIO.email && (
-              <Dato icono={Mail} titulo="Email">
+              <Dato icono={Mail} titulo="Correo">
                 <a
                   href={`mailto:${INFO_NEGOCIO.email}`}
                   className="hover:text-brand transition-colors"

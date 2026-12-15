@@ -14,7 +14,7 @@ const PREGUNTAS = [
   {
     pregunta: "¿Aceptan usados?",
     respuesta:
-      "Sí. Lo tasamos y descontamos ese valor del precio del vehículo que elijas. Podés traerlo al showroom o mandarnos fotos por WhatsApp para una estimación previa.",
+      "Sí. Lo tasamos y descontamos ese valor del precio del vehículo que elijas. Podés traerlo al salón o mandarnos fotos por WhatsApp para una estimación previa.",
   },
   {
     pregunta: "¿Financian?",
@@ -32,9 +32,9 @@ const PREGUNTAS = [
       "Sí, y también financiamos de forma directa por la casa. Comparamos las dos opciones con vos y te quedás con la cuota que te sirva.",
   },
   {
-    pregunta: "¿Puedo reservar online?",
+    pregunta: "¿Puedo reservar por internet?",
     respuesta:
-      "La reserva no se hace desde la web: escribinos por WhatsApp desde la ficha del vehículo y un asesor te dice si sigue disponible y cómo dejarlo reservado.",
+      "La reserva no se hace desde la página: escribinos por WhatsApp desde la ficha del vehículo y un asesor te dice si sigue disponible y cómo dejarlo reservado.",
   },
 ];
 

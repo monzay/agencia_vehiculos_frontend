@@ -256,7 +256,7 @@ function DetalleContenido({ vehiculo, fotoActiva, setFotoActiva }) {
           {vehiculo.color && (
             <Especificacion icon={Package} rotulo="Color">{vehiculo.color}</Especificacion>
           )}
-          <Especificacion icon={Package} rotulo="Stock">
+          <Especificacion icon={Package} rotulo="Disponibles">
             {vehiculo.stock > 0 ? `${vehiculo.stock} unidad${vehiculo.stock > 1 ? "es" : ""}` : "Consultar"}
           </Especificacion>
         </div>

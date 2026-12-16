@@ -8,7 +8,7 @@ import {
   cerrarConsignacionVehiculo,
   getToken,
 } from "@/lib/api";
-import { Overlay } from "../ui/overlay";
+import { Modal, ModalPie } from "../ui/modal";
 import { numerarVehiculos } from "@/lib/vehiculos";
 import { fechaCorta } from "./senas/formato";
 import { Campo, CampoNumero } from "../ui/campo";
@@ -570,17 +570,9 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
       </div>
 
       {abierto && (
-        <Overlay>
-          <div className="bg-card border border-border rounded-2xl w-full max-w-lg shadow-[var(--shadow-lg)] animate-in fade-in zoom-in-95 duration-200 my-8">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-semibold inline-flex items-center gap-2">
-                {editando ? <Pencil className="w-5 h-5 text-accent" /> : <Plus className="w-5 h-5 text-accent" />}
-                {editando ? "Editar vehículo" : "Nuevo vehículo"}
-              </h2>
-              <button onClick={() => setAbierto(false)} className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" /></button>
-            </div>
-
-            <form onSubmit={enviar} className="px-6 py-5 space-y-4">
+        <Modal titulo={editando ? "Editar vehículo" : "Nuevo vehículo"} icono={editando ? Pencil : Plus} onCerrar={() => setAbierto(false)}>
+          <form onSubmit={enviar} className="flex flex-col min-h-0">
+            <div className="px-6 py-5 space-y-4 overflow-y-auto">
               <div className="grid grid-cols-3 gap-3">
                 <Campo label="Marca / Nombre *" valor={form.marca} onCambio={(v) => cambiar("marca", v)} placeholder="Volkswagen" autoFocus />
                 <Campo label="Modelo *" valor={form.modelo} onCambio={(v) => cambiar("modelo", v)} placeholder="Gol Trend" />
@@ -711,102 +703,93 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
                 <input type="checkbox" checked={form.disponible} onChange={(e) => cambiar("disponible", e.target.checked)} className="h-4 w-4 accent-accent" />
                 Publicado en la web
               </label>
+            </div>
 
-              {error && <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-2.5 text-sm text-destructive">{error}</div>}
+            {error && <div className="mx-6 my-3 shrink-0 bg-destructive/10 border border-destructive/30 rounded-lg p-2.5 text-sm text-destructive">{error}</div>}
 
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <button type="button" onClick={() => setAbierto(false)} className="h-9 px-4 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground">Cancelar</button>
-                <button type="submit" disabled={guardando} className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-accent text-accent-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">
-                  {guardando && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {guardando ? "Guardando…" : editando ? "Guardar cambios" : "Crear vehículo"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </Overlay>
+            <ModalPie>
+              <button type="button" onClick={() => setAbierto(false)} className="h-9 px-4 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground">Cancelar</button>
+              <button type="submit" disabled={guardando} className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-accent text-accent-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">
+                {guardando && <Loader2 className="w-4 h-4 animate-spin" />}
+                {guardando ? "Guardando…" : editando ? "Guardar cambios" : "Crear vehículo"}
+              </button>
+            </ModalPie>
+          </form>
+        </Modal>
       )}
 
       {detalle && (
-        <Overlay>
-          <div className="bg-card border border-border rounded-2xl w-full max-w-lg shadow-[var(--shadow-lg)] animate-in fade-in zoom-in-95 duration-200 my-8">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-semibold text-foreground inline-flex items-center gap-2">
-                <Car className="w-5 h-5 text-accent" /> {detalle.brand} {detalle.model}
-              </h2>
-              <button onClick={() => setDetalle(null)} className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" /></button>
+        <Modal titulo={`${detalle.brand} ${detalle.model}`} icono={Car} onCerrar={() => setDetalle(null)}>
+          <div className="px-6 py-5 space-y-4 overflow-y-auto">
+            {/* Imágenes */}
+            {(detalle.imagenes && detalle.imagenes.length > 0) ? (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {detalle.imagenes.map((src, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={i} src={src} alt={`${detalle.model} ${i + 1}`} className="h-32 rounded-lg object-cover shrink-0 border border-border" />
+                ))}
+              </div>
+            ) : detalle.image && detalle.image !== "/placeholder.svg" ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={detalle.image} alt={detalle.model} className="w-full h-40 rounded-lg object-cover border border-border" />
+            ) : null}
+
+            {/* Datos */}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <Dato label="Año">{detalle.year}</Dato>
+              <Dato label="Kms">{detalle.kms?.toLocaleString("es-AR")}</Dato>
+              {detalle.dominio && <Dato label="Dominio">{detalle.dominio}</Dato>}
+              <Dato label="Stock">{detalle.stock ?? 0} {detalle.stock === 1 ? "unidad" : "unidades"}</Dato>
+              <Dato label="Condición">{detalle.condicion === "0km" ? "0 km" : "Usado"}</Dato>
+              <Dato label="Tipo">{tipoVehiculo(detalle.tipo).label}</Dato>
+              {detalle.combustible && <Dato label="Combustible">{etiquetaCombustible(detalle.combustible)}</Dato>}
+              <Dato label="Disponible">{detalle.disponible ? "Sí" : "No"}</Dato>
+              <Dato label="Precio">
+                {detalle.descuento ? (
+                  <span>
+                    <span className="text-muted-foreground line-through mr-1">{precioARS(detalle.precio)}</span>
+                    <span className="text-emerald-500 font-medium">{precioARS(detalle.precio_final)}</span>
+                  </span>
+                ) : (
+                  <span className="font-medium">{precioARS(detalle.precio)}</span>
+                )}
+              </Dato>
             </div>
 
-            <div className="px-6 py-5 space-y-4">
-              {/* Imágenes */}
-              {(detalle.imagenes && detalle.imagenes.length > 0) ? (
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {detalle.imagenes.map((src, i) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={i} src={src} alt={`${detalle.model} ${i + 1}`} className="h-32 rounded-lg object-cover shrink-0 border border-border" />
-                  ))}
-                </div>
-              ) : detalle.image && detalle.image !== "/placeholder.svg" ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={detalle.image} alt={detalle.model} className="w-full h-40 rounded-lg object-cover border border-border" />
-              ) : null}
-
-              {/* Datos */}
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                <Dato label="Año">{detalle.year}</Dato>
-                <Dato label="Kms">{detalle.kms?.toLocaleString("es-AR")}</Dato>
-                {detalle.dominio && <Dato label="Dominio">{detalle.dominio}</Dato>}
-                <Dato label="Stock">{detalle.stock ?? 0} {detalle.stock === 1 ? "unidad" : "unidades"}</Dato>
-                <Dato label="Condición">{detalle.condicion === "0km" ? "0 km" : "Usado"}</Dato>
-                <Dato label="Tipo">{tipoVehiculo(detalle.tipo).label}</Dato>
-                {detalle.combustible && <Dato label="Combustible">{etiquetaCombustible(detalle.combustible)}</Dato>}
-                <Dato label="Disponible">{detalle.disponible ? "Sí" : "No"}</Dato>
-                <Dato label="Precio">
-                  {detalle.descuento ? (
-                    <span>
-                      <span className="text-muted-foreground line-through mr-1">{precioARS(detalle.precio)}</span>
-                      <span className="text-emerald-500 font-medium">{precioARS(detalle.precio_final)}</span>
-                    </span>
-                  ) : (
-                    <span className="font-medium">{precioARS(detalle.precio)}</span>
-                  )}
-                </Dato>
+            {detalle.descripcion && (
+              <div>
+                <p className="text-xs font-medium text-muted-foreground mb-1">Descripción</p>
+                <p className="text-sm text-foreground">{detalle.descripcion}</p>
               </div>
+            )}
 
-              {detalle.descripcion && (
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground mb-1">Descripción</p>
-                  <p className="text-sm text-foreground">{detalle.descripcion}</p>
-                </div>
-              )}
-
-              {/* Beneficios */}
-              {(detalle.descuento || (detalle.promociones || []).length > 0) && (
-                <div className="flex flex-wrap gap-1.5">
-                  {detalle.descuento && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border text-emerald-500 border-emerald-500/30 bg-emerald-500/10">
-                      <BadgePercent className="w-3 h-3" /> {detalle.descuento.nombre} {etiquetaDescuento(detalle.descuento)}
-                    </span>
-                  )}
-                  {(detalle.promociones || []).map((p) => (
-                    <span key={p.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border text-sky-500 border-sky-500/30 bg-sky-500/10">
-                      <Gift className="w-3 h-3" /> {etiquetaPromo(p)}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* QR del auto: lo ven admin y asesor */}
-              <div className="border-t border-border pt-4">
-                <p className="text-xs text-muted-foreground mb-3">QR</p>
-                <QrVehiculo vehiculo={detalle} />
+            {/* Beneficios */}
+            {(detalle.descuento || (detalle.promociones || []).length > 0) && (
+              <div className="flex flex-wrap gap-1.5">
+                {detalle.descuento && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border text-emerald-500 border-emerald-500/30 bg-emerald-500/10">
+                    <BadgePercent className="w-3 h-3" /> {detalle.descuento.nombre} {etiquetaDescuento(detalle.descuento)}
+                  </span>
+                )}
+                {(detalle.promociones || []).map((p) => (
+                  <span key={p.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border text-sky-500 border-sky-500/30 bg-sky-500/10">
+                    <Gift className="w-3 h-3" /> {etiquetaPromo(p)}
+                  </span>
+                ))}
               </div>
-            </div>
+            )}
 
-            <div className="flex justify-end px-6 py-4 border-t border-border">
-              <button onClick={() => setDetalle(null)} className="h-9 px-4 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground">Cerrar</button>
+            {/* QR del auto: lo ven admin y asesor */}
+            <div className="border-t border-border pt-4">
+              <p className="text-xs text-muted-foreground mb-3">QR</p>
+              <QrVehiculo vehiculo={detalle} />
             </div>
           </div>
-        </Overlay>
+
+          <ModalPie>
+            <button onClick={() => setDetalle(null)} className="h-9 px-4 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground">Cerrar</button>
+          </ModalPie>
+        </Modal>
       )}
 
       {importando && <ImportarLista onCerrar={() => setImportando(false)} onImportado={onRecargar} />}

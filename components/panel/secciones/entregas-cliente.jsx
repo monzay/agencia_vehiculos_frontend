@@ -9,7 +9,7 @@ const ESPERA_MS = 300;
 const MIN_LETRAS = 2;
 
 // Elige el cliente que recibió el auto de la entrega. Busca por nombre o teléfono.
-export function ElegirClienteEntrega({ cliente, onElegir }) {
+export function ElegirClienteEntrega({ cliente, onElegir, bloqueado = false }) {
   const [texto, setTexto] = useState("");
   const [resultados, setResultados] = useState([]);
   const [buscando, setBuscando] = useState(false);
@@ -39,7 +39,7 @@ export function ElegirClienteEntrega({ cliente, onElegir }) {
     };
   }, [texto]);
 
-  // Al tocar "Cambiar", el foco vuelve al buscador.
+  // Al tocar "Quitar cliente", el foco vuelve al buscador.
   useEffect(() => {
     if (!cliente && volverAlBuscador.current) {
       volverAlBuscador.current = false;
@@ -63,9 +63,10 @@ export function ElegirClienteEntrega({ cliente, onElegir }) {
         <button
           type="button"
           onClick={() => ((volverAlBuscador.current = true), onElegir(null))}
-          className="ml-auto inline-flex items-center gap-1 rounded text-xs text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2"
+          disabled={bloqueado}
+          className="ml-auto inline-flex items-center gap-1 rounded text-xs text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 disabled:opacity-50 disabled:pointer-events-none"
         >
-          <X className="w-3.5 h-3.5" aria-hidden="true" /> Cambiar cliente
+          <X className="w-3.5 h-3.5" aria-hidden="true" /> Quitar cliente
         </button>
       </div>
     );
@@ -83,13 +84,14 @@ export function ElegirClienteEntrega({ cliente, onElegir }) {
   return (
     <div className="space-y-1.5">
       <label htmlFor="entrega-buscar-cliente" className="block text-xs font-medium text-muted-foreground">
-        Cliente que recibió el auto
+        Cliente que recibió el auto (opcional)
       </label>
       <div className="relative">
         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
         <input
           ref={inputRef}
           id="entrega-buscar-cliente"
+          disabled={bloqueado}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           placeholder="Buscá por nombre o teléfono"
@@ -113,6 +115,7 @@ export function ElegirClienteEntrega({ cliente, onElegir }) {
               <button
                 type="button"
                 onClick={() => elegir(c)}
+                disabled={bloqueado}
                 className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-secondary/60 focus:bg-secondary/60 focus:outline-none"
               >
                 <span className="text-foreground">{c.nombre}</span>

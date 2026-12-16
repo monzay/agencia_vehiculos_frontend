@@ -10,6 +10,9 @@ import { ElegirClienteEntrega } from "./entregas-cliente";
 // Límite de tamaño de imagen (debe coincidir con el del endpoint /api/blob/upload).
 const MAX_IMG_MB = 10;
 
+// Cuántas fotos muestra la portada (las más nuevas). Debe coincidir con las celdas de components/inicio/seccion-entregas.jsx.
+const FOTOS_EN_PORTADA = 6;
+
 // Sube un archivo a Blob y devuelve la URL pública de la imagen ya optimizada.
 async function subirArchivo(file) {
   if (!file.type?.startsWith("image/")) {
@@ -37,7 +40,7 @@ export function SeccionEntregas() {
   const [subiendo, setSubiendo] = useState(false);
   const [aBorrar, setABorrar] = useState(null);
   const [borrando, setBorrando] = useState(false);
-  const [cliente, setCliente] = useState(null); // quien recibió el auto de las fotos que se suben
+  const [cliente, setCliente] = useState(null); // opcional: quien recibió el auto de las fotos que se suben
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -50,20 +53,23 @@ export function SeccionEntregas() {
     };
   }, []);
 
-  // Sube una o varias fotos en orden, todas del cliente elegido, y las agrega a la galería.
+  // Sube una o varias fotos en orden, todas del cliente elegido al empezar (o sin cliente), y las agrega a la galería.
   async function alElegirArchivos(e) {
     const files = [...(e.target.files || [])];
     e.target.value = ""; // permite volver a elegir el mismo archivo
-    if (!files.length || !cliente) return;
+    if (!files.length) return;
+
+    const clienteId = cliente?.id ?? null;
 
     setSubiendo(true);
     setError(null);
     try {
       for (const file of files) {
         const url = await subirArchivo(file);
-        const creada = await crearEntrega(url, cliente.id);
+        const creada = await crearEntrega(url, clienteId);
         setEntregas((prev) => [creada, ...(prev || [])]);
       }
+      setCliente(null);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -88,16 +94,16 @@ export function SeccionEntregas() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          {entregas === null
-            ? "Cargando…"
-            : `${entregas.length} ${entregas.length === 1 ? "foto" : "fotos"} en la galería del home`}
-        </p>
+        <div>
+          <p className="text-sm text-muted-foreground">
+            {entregas === null ? "Cargando…" : `${entregas.length} ${entregas.length === 1 ? "foto cargada" : "fotos cargadas"}`}
+          </p>
+          <p className="text-xs text-muted-foreground">La portada muestra las {FOTOS_EN_PORTADA} más nuevas</p>
+        </div>
         <Boton
           variante="primario"
           className="gap-1.5"
           cargando={subiendo}
-          disabled={!cliente}
           onClick={() => inputRef.current?.click()}
         >
           {!subiendo && <Upload className="w-4 h-4" />}
@@ -107,8 +113,7 @@ export function SeccionEntregas() {
       </div>
 
       <div className="max-w-md space-y-1.5">
-        <ElegirClienteEntrega cliente={cliente} onElegir={setCliente} />
-        {!cliente && <p className="text-xs text-muted-foreground">Elegí el cliente para poder subir las fotos de su entrega.</p>}
+        <ElegirClienteEntrega cliente={cliente} onElegir={setCliente} bloqueado={subiendo} />
       </div>
 
       {error && (
@@ -130,12 +135,10 @@ export function SeccionEntregas() {
             <figure key={entrega.id} className="group relative m-0 aspect-video overflow-hidden rounded-xl border border-border bg-secondary">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={entrega.url} alt={entrega.cliente ? `Entrega a ${entrega.cliente.nombre}` : "Entrega"} className="absolute inset-0 w-full h-full object-cover" />
-              {entrega.cliente && (
-                <figcaption className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-black/55 px-2 py-1 text-xs text-white">
-                  <UserRound className="w-3 h-3 shrink-0" />
-                  <span className="truncate">{entrega.cliente.nombre}</span>
-                </figcaption>
-              )}
+              <figcaption className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-black/55 px-2 py-1 text-xs text-white">
+                <UserRound className="w-3 h-3 shrink-0" />
+                <span className="truncate">{entrega.cliente ? entrega.cliente.nombre : "Sin cliente"}</span>
+              </figcaption>
               <button
                 type="button"
                 onClick={() => setABorrar(entrega)}

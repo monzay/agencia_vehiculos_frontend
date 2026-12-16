@@ -19,7 +19,7 @@ export function ConfirmarModal({
   if (!abierto) return null;
   return (
     <Modal titulo={titulo} icono={AlertTriangle} onCerrar={onCancelar} ancho="max-w-sm">
-      <div className="px-6 py-5">
+      <div className="px-6 py-5 overflow-y-auto">
         <p className="text-sm text-muted-foreground">{mensaje}</p>
       </div>
       <ModalPie>

@@ -24,7 +24,7 @@ export function Modal({ titulo, icono: Icono, onCerrar, children, ancho = "max-w
     <div className="panel-dark fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm text-foreground">
       <div
         className={cn(
-          "bg-card border border-border rounded-2xl w-full shadow-[var(--shadow-lg)] animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]",
+          "bg-card border border-border rounded-2xl w-full shadow-[var(--shadow-lg)] animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90dvh]",
           ancho,
           className
         )}

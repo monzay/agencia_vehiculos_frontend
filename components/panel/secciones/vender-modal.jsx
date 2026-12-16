@@ -27,7 +27,7 @@ export function VenderModal({ vehiculo, cargando, onConfirmar, onCancelar }) {
       onCerrar={onCancelar}
       ancho="max-w-sm"
     >
-      <div className="px-6 py-5 space-y-4">
+      <div className="px-6 py-5 space-y-4 overflow-y-auto">
         <CampoNumero
           label="Precio de venta (ARS)"
           valor={precio}

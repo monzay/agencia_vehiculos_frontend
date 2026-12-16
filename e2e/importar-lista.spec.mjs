@@ -94,7 +94,7 @@ test("importar una lista crea los autos nuevos sin publicar", async ({ page }, t
   expect(autos[0].importacion_id).not.toBeNull();
 
   await page.getByRole("button", { name: "Listo" }).click();
-  await expect(page.getByRole("row", { name: new RegExp(MARCA) })).toContainText("sin publicar");
+  await expect(page.getByRole("row", { name: new RegExp(MARCA) })).toContainText("Sin publicar");
 });
 
 test("la misma lista no se puede importar dos veces", async ({ page, request }) => {

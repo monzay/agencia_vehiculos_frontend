@@ -1,6 +1,7 @@
 import { Navegacion } from "@/components/inicio/navegacion";
 import { SeccionPie } from "@/components/inicio/seccion-pie";
 import { BotonWhatsApp } from "@/components/inicio/boton-whatsapp";
+import { clasesFuentesPortada } from "@/lib/fuentes-portada";
 import { DetalleVehiculo } from "@/components/catalogo/detalle-vehiculo";
 import { origenDeLaVisita } from "@/lib/qr";
 
@@ -14,8 +15,8 @@ async function PaginaDetalleVehiculo({ params, searchParams }) {
   const { ref } = await params;
   const sp = await searchParams;
   return (
-    // `inicio`: misma dirección visual que la portada y que el listado.
-    <main className="inicio relative min-h-screen overflow-x-clip noise-overlay">
+    // Misma dirección que la portada y el listado (ver /catalogo).
+    <main data-fondo="bordo" className={`inicio portada-roja fondo-corrido ${clasesFuentesPortada} relative min-h-screen overflow-x-clip noise-overlay`}>
       <Navegacion />
       <DetalleVehiculo refVehiculo={ref} origen={origenDeLaVisita(sp?.origen)} />
       <SeccionPie />

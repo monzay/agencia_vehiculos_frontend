@@ -63,7 +63,7 @@ function SeccionEntregas() {
   const vacia = entregas !== null && entregas.length === 0;
 
   return (
-    <section id="entregas" className="relative py-14 sm:py-20 lg:py-24">
+    <section id="entregas" data-fondo="bordo" className="relative py-14 sm:py-20 lg:py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
         <div className="flex items-end justify-between mb-8 sm:mb-12 lg:mb-14">
           <div>
@@ -106,7 +106,7 @@ function SeccionEntregas() {
               <div className={MARCO}>
                 <img
                   src={entrega.url}
-                  alt="Entrega de un vehículo en el showroom de Ortega Automotores"
+                  alt="Entrega de un vehículo en el salón de Ortega Automotores"
                   loading="lazy"
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
@@ -136,7 +136,7 @@ function SeccionEntregas() {
           <div className="relative max-w-4xl w-full mx-4 sm:mx-8" onClick={(e) => e.stopPropagation()}>
             <img
               src={ampliada.url}
-              alt="Entrega de un vehículo en el showroom de Ortega Automotores"
+              alt="Entrega de un vehículo en el salón de Ortega Automotores"
               className="w-full h-auto max-h-[85vh] object-contain rounded-xl"
             />
             <button

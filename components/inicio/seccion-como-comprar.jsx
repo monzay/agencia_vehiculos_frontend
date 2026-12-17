@@ -1,8 +1,5 @@
 "use client";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
-import { Boton } from "@/components/interfaz/boton";
-import { SelectorAsesor } from "@/components/inicio/selector-asesor";
 import { usarEnVista } from "@/hooks/usar-en-vista";
 
 // Dos columnas: la foto del showroom acompaña el recorrido —va sticky, así se
@@ -23,11 +20,11 @@ const PASOS = [
   },
   {
     titulo: "Consultás por WhatsApp",
-    texto: "Tocás «Consultar» en la ficha y se abre el chat con la referencia del vehículo ya cargada.",
+    texto: "Tocás «Consultar» en la ficha y se abre la conversación con la referencia del vehículo ya cargada.",
   },
   {
     titulo: "Te atiende un asesor",
-    texto: "Alguien del equipo te responde, te saca las dudas y coordinan el día para verlo en el showroom.",
+    texto: "Alguien del equipo te responde, te saca las dudas y coordinan el día para verlo en el salón.",
   },
   {
     titulo: "Acordás la forma de pago",
@@ -35,7 +32,7 @@ const PASOS = [
   },
   {
     titulo: "Retirás tu vehículo",
-    texto: "Te avisamos cuando la documentación está lista y venís a buscar las llaves.",
+    texto: "Apenas te aprueban la financiación, en 1 o 2 días ya te lo podés estar llevando.",
   },
 ];
 
@@ -59,7 +56,7 @@ function Paso({ paso, indice, ultimo }) {
         {!ultimo && <span className="w-px flex-1 bg-brand/25" aria-hidden="true" />}
       </div>
 
-      <div className={ultimo ? "pb-10" : "pb-9"}>
+      <div className="pb-9">
         <h3 className="font-display text-xl lg:text-2xl text-foreground">{paso.titulo}</h3>
         <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">{paso.texto}</p>
       </div>
@@ -71,14 +68,14 @@ function SeccionComoComprar() {
   const { ref, estaVisible } = usarEnVista();
 
   return (
-    <section id="como-comprar" className="relative py-24 lg:py-32">
+    <section id="como-comprar" data-fondo="bordo" className="relative py-24 lg:py-32">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
           <div className="lg:col-span-5">
             <div className="relative aspect-4/3 lg:aspect-[3/4] overflow-hidden bg-secondary lg:sticky lg:top-28">
               <Image
                 src="/images/showroom-camioneta.png"
-                alt="Camioneta en exhibición en el showroom de Ortega Automotores"
+                alt="Camioneta en exhibición en el salón de Ortega Automotores"
                 fill
                 sizes="(max-width: 1024px) 100vw, 40vw"
                 className="object-cover"
@@ -108,16 +105,6 @@ function SeccionComoComprar() {
                 <Paso key={paso.titulo} paso={paso} indice={i} ultimo={i === PASOS.length - 1} />
               ))}
             </ol>
-
-            <SelectorAsesor cuerpo="Quería consultar por un vehículo.">
-              <Boton
-                size="lg"
-                className="bg-brand hover:bg-brand-light text-white h-12 lg:h-14 px-8 rounded-full text-sm lg:text-base group"
-              >
-                Empezar por WhatsApp
-                <ArrowRight className="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1" />
-              </Boton>
-            </SelectorAsesor>
           </div>
         </div>
       </div>

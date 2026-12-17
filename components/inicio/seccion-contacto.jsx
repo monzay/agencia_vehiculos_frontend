@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { ArrowRight, MapPin, Clock, Phone, Mail, ArrowUpRight } from "lucide-react";
 import { Boton } from "@/components/interfaz/boton";
 import { usarEnVista } from "@/hooks/usar-en-vista";
-import { INFO_NEGOCIO, ENLACES_SOCIALES } from "@/lib/constantes";
+import { INFO_NEGOCIO } from "@/lib/constantes";
+import { RedesSociales } from "./redes-sociales";
 import { usarUrlWhatsAppBot } from "@/hooks/usar-url-whatsapp-bot";
 import { obtenerUbicacion, obtenerHorarios } from "@/lib/api";
 import { textoDelDia } from "@/lib/horarios";
@@ -17,7 +18,7 @@ import { textoDelDia } from "@/lib/horarios";
 // domingo, que es como lo lee una persona.
 const ORDEN = [1, 2, 3, 4, 5, 6, 0];
 // El CTA salta derecho al bot, igual que el botón flotante: sin paso intermedio.
-const MENSAJE_WHATSAPP = `Hola ${INFO_NEGOCIO.name}! Me gustaría coordinar una visita al showroom.`;
+const MENSAJE_WHATSAPP = `Hola ${INFO_NEGOCIO.name}! Me gustaría coordinar una visita al salón.`;
 const NOMBRE_DIA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
 function lineasDeHorarios(horarios) {
@@ -78,7 +79,7 @@ function SeccionContacto() {
   const hayUbicacion = Boolean(direccion || mapaEmbebido);
 
   return (
-    <section id="contacto" className="relative py-20 lg:py-28">
+    <section id="contacto" data-fondo="rojo" className="relative py-20 lg:py-28">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
         <div className="mb-12 lg:mb-16 max-w-3xl">
           <span className="inline-flex items-center gap-3 text-sm font-mono text-muted-foreground mb-6">
@@ -97,7 +98,7 @@ function SeccionContacto() {
           </h2>
 
           <p className="mt-6 max-w-xl text-base lg:text-lg text-muted-foreground leading-relaxed">
-            Escribinos y coordinamos el día para que veas el vehículo en el showroom.
+            Escribinos y coordinamos el día para que veas el vehículo en el salón.
           </p>
 
           <div className="mt-8">
@@ -154,7 +155,7 @@ function SeccionContacto() {
             {/* El email solo aparece si está cargado: mostrar uno inventado es
                 peor que no mostrar ninguno. Se completa en lib/constantes.js. */}
             {INFO_NEGOCIO.email && (
-              <Dato icono={Mail} titulo="Email">
+              <Dato icono={Mail} titulo="Correo">
                 <a
                   href={`mailto:${INFO_NEGOCIO.email}`}
                   className="hover:text-brand transition-colors"
@@ -168,20 +169,7 @@ function SeccionContacto() {
               <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">
                 Redes
               </p>
-              <div className="mt-3 flex flex-wrap gap-5">
-                {ENLACES_SOCIALES.map((enlace) => (
-                  <a
-                    key={enlace.name}
-                    href={enlace.href || "#"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group inline-flex items-center gap-1 text-sm text-foreground hover:text-brand transition-colors"
-                  >
-                    {enlace.name}
-                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 transition-all group-hover:opacity-100 group-hover:translate-x-0" />
-                  </a>
-                ))}
-              </div>
+              <RedesSociales className="mt-3" />
             </div>
           </div>
 

@@ -28,13 +28,13 @@ function SeccionCatalogo() {
   }, []);
 
   return (
-    <section id="catalogo" className="relative py-16 sm:py-20 lg:py-32">
+    <section id="catalogo" data-fondo="bordo" className="relative py-16 sm:py-20 lg:py-32">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12">
         <EncabezadoSeccion
           eyebrow="Catálogo"
           title="Últimos ingresos"
-          subtitle="al showroom."
-          description="Todo lo que ves está en el showroom. Autos y motos, 0 km y usados, con garantía."
+          subtitle="al salón."
+          description="Todo lo que ves está en el salón. Autos y motos, 0 km y usados, con garantía."
         />
 
         {vehiculos === null ? (

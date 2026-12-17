@@ -1,6 +1,6 @@
 "use client";
-import { ArrowUpRight } from "lucide-react";
-import { INFO_NEGOCIO, ENLACES_PIE, ENLACES_SOCIALES } from "@/lib/constantes";
+import { INFO_NEGOCIO, ENLACES_PIE } from "@/lib/constantes";
+import { RedesSociales } from "./redes-sociales";
 import { useUbicacion } from "@/lib/negocio";
 
 const ANIO = new Date().getFullYear();
@@ -33,18 +33,7 @@ function SeccionPie() {
                 </p>
               )}
 
-              <div className="flex flex-wrap gap-4 sm:gap-6">
-                {ENLACES_SOCIALES.map((enlace) => (
-                  <a
-                    key={enlace.name}
-                    href={enlace.href}
-                    className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 group"
-                  >
-                    {enlace.name}
-                    <ArrowUpRight className="w-2.5 h-2.5 sm:w-3 sm:h-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
-                  </a>
-                ))}
-              </div>
+              <RedesSociales />
             </div>
 
             {Object.entries(ENLACES_PIE).map(([titulo, enlaces]) => (

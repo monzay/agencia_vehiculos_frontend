@@ -46,7 +46,7 @@ function PildoraCondicion({ value, label, activo, onClick, disabled }) {
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium border transition-all duration-300 cursor-pointer
+      className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium border transition-all duration-300 cursor-pointer
         ${activo
           ? "bg-foreground border-foreground text-background"
           : "bg-transparent border-foreground/20 text-muted-foreground hover:border-foreground/50 hover:text-foreground"
@@ -62,7 +62,7 @@ function PildoraMarca({ label, activo, onClick }) {
   return (
     <button
       onClick={onClick}
-      className={`inline-flex items-center px-4 py-1.5 rounded-full text-xs font-medium border transition-all duration-300 cursor-pointer
+      className={`inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium border transition-all duration-300 cursor-pointer
         ${activo
           ? "bg-foreground border-foreground text-background"
           : "bg-transparent border-foreground/20 text-muted-foreground hover:border-foreground/50 hover:text-foreground"
@@ -123,7 +123,7 @@ function ContenidoCatalogo() {
   const tiposFiltro = useMemo(() => tiposDelFiltro(vehiculos), [vehiculos]);
 
   return (
-    <section className="relative pt-24 pb-16 sm:pt-32 sm:pb-20 lg:pt-40 lg:pb-32">
+    <section className="listado relative pt-24 pb-16 sm:pt-32 sm:pb-20 lg:pt-40 lg:pb-32">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12">
         <EncabezadoSeccion
           eyebrow="Catálogo completo"
@@ -215,7 +215,7 @@ function ContenidoCatalogo() {
             <p className="text-muted-foreground text-base sm:text-lg mb-4">
               No se pudieron cargar los vehículos. ¿Está el servidor de la API encendido?
             </p>
-            <p className="text-xs text-muted-foreground/60">{error}</p>
+            <p className="text-xs text-muted-foreground">{error}</p>
           </div>
         )}
 

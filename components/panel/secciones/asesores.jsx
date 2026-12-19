@@ -14,8 +14,6 @@ import { ConfirmarModal } from "../ui/confirmar-modal";
 
 const FORM_VACIO = {
   nombre: "",
-  telefono: "",
-  telegramId: "",
   email: "",
   password: "",
 };
@@ -192,8 +190,6 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
     setOriginal({ nombre: a.nombre || "", slug: a.slug || "" });
     setForm({
       nombre: a.nombre || "",
-      telefono: a.telefono || "",
-      telegramId: a.telegramId || "",
       email: a.email || "",
       password: "", // vacío = no cambia la contraseña
     });
@@ -432,7 +428,6 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
                 </div>
               </div>
             )}
-            <Campo label="Teléfono / WhatsApp" valor={form.telefono} onCambio={(v) => cambiar("telefono", v)} placeholder="3811234567" />
 
             {/* Acceso al panel: email (usuario) + contraseña */}
             <div className="rounded-xl border border-border bg-secondary/30 p-3.5 space-y-3">

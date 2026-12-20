@@ -19,10 +19,11 @@ import {
   getToken,
 } from "@/lib/api";
 import { obtenerMisPermisos } from "@/lib/api-permisos";
-import { puedeVer, puedeGestionarVehiculos, seccionTrasCambio } from "@/lib/permisos";
+import { puedeVer, puedeGestionarVehiculos, seccionTrasCambio, permisosVigentes as permisosDe, destinoTrasCrear } from "@/lib/permisos";
 import { BarraLateral, seccionesPermitidas } from "./barra-lateral";
 import { destinoDeVolver } from "@/lib/consultas-lista";
 import { Encabezado } from "./encabezado";
+import { Aviso } from "./secciones/documentos/campos";
 import { ConsultasError } from "./consultas-error";
 import { SeccionResumen } from "./secciones/resumen";
 import { SeccionConsultas } from "./secciones/consultas";
@@ -58,6 +59,8 @@ export function Panel({ consultaId = null }) {
   const [tramiteAAbrir, setTramiteAAbrir] = useState(null);
   // La consulta que está avanzando el admin (botón Avanzar).
   const [consultaAAvanzar, setConsultaAAvanzar] = useState(null);
+  // Aviso cuando una operación se creó pero el usuario no puede ver la sección donde sigue.
+  const [avisoOperacion, setAvisoOperacion] = useState(null);
 
   const [usuario, setUsuario] = useState(null); // { id, nombre, rol }
   // { rol, secciones } de GET /api/permisos/mias; null mientras carga (el menú muestra la base).
@@ -86,12 +89,13 @@ export function Panel({ consultaId = null }) {
 
   const esAdmin = usuario?.rol === "admin";
   // Una sección que el usuario no puede ver cae en Resumen (con los permisos aún sin cargar, solo la base).
-  const permisosVigentes = permisos ?? { rol: usuario?.rol ?? "asesor", secciones: [] };
+  const permisosVigentes = permisosDe(permisos, usuario);
   const seccion = seccionTrasCambio(seccionElegida, permisosVigentes);
 
   // Los permisos se piden de nuevo al cambiar de sección: si el admin le sacó una al asesor, la pierde acá.
   const setSeccion = (nueva) => {
     if (nueva !== seccion) setSeccionAnterior(seccion);
+    setAvisoOperacion(null);
     setSeccionElegida(nueva);
     obtenerMisPermisos()
       .then((p) => {
@@ -100,21 +104,34 @@ export function Panel({ consultaId = null }) {
       })
       .catch(() => {});
   };
-  const destinoVolver = destinoDeVolver({ anterior: seccionAnterior, permitidas: seccionesPermitidas(permisos) });
+  const destinoVolver = destinoDeVolver({ anterior: seccionAnterior, permitidas: seccionesPermitidas(permisosVigentes) });
   const pantallaCompleta = seccion === "consultas";
 
   // Abre el legajo de una parte de pago: la piden Señas y Financiación.
   const abrirParteDePago = (id) => {
+    if (!destinoTrasCrear(permisosVigentes, "documentos")) {
+      setAvisoOperacion("No tenés acceso a Documentos para abrir el legajo.");
+      return;
+    }
     setTramiteAAbrir({ id, modalidad: "permuta" });
     setSeccion("documentos");
   };
 
+  // Tras crear una operación: si el usuario no ve la sección donde sigue, se queda acá con un aviso.
   const irASenas = () => {
     setConsultaAAvanzar(null);
+    if (!destinoTrasCrear(permisosVigentes, "senas")) {
+      setAvisoOperacion("Operación creada. Queda registrada en Señas, que no tenés habilitada.");
+      return;
+    }
     setSeccion("senas");
   };
   const irAlTramite = (tramite) => {
     setConsultaAAvanzar(null);
+    if (!destinoTrasCrear(permisosVigentes, "documentos")) {
+      setAvisoOperacion("Operación creada. Su legajo queda en Documentos, que no tenés habilitada.");
+      return;
+    }
     setTramiteAAbrir(tramite);
     setSeccion("documentos");
   };
@@ -222,7 +239,7 @@ export function Panel({ consultaId = null }) {
         }}
         colapsada={colapsada}
         onColapsar={setColapsada}
-        permisos={permisos}
+        permisos={permisosVigentes}
         abierta={menuMovil}
         onCerrar={() => setMenuMovil(false)}
         novedades={novedades}
@@ -263,6 +280,12 @@ export function Panel({ consultaId = null }) {
           )}
 
           {/* Consultas va sin animación: con fill-mode forwards el transform queda y el `fixed` de la charla en el celular se ancla al contenedor, no a la pantalla. */}
+          {avisoOperacion && (
+            <div className="mb-4">
+              <Aviso tono="info">{avisoOperacion}</Aviso>
+            </div>
+          )}
+
           {!error && (
             <div key={seccion} className={seccion === "consultas" ? "" : "animate-in fade-in slide-in-from-bottom-4 duration-500"}>
               {seccion === "resumen" && <SeccionResumen resumen={resumen} />}

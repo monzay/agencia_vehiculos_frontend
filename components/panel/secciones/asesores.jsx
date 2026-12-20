@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UserPlus, Mail, Phone, Send, Loader2, Pencil, Trash2, KeyRound, ShieldCheck, ShieldOff, Lock, Link2, Check, Copy, AlertTriangle } from "lucide-react";
 import { crearAsesor, actualizarAsesor, eliminarAsesor } from "@/lib/api";
 import { obtenerSeccionesDeAsesores, obtenerSeccionesDeAsesor, guardarSeccionesDeAsesor } from "@/lib/api-permisos";
-import { SECCIONES_DELEGABLES, SECCIONES_INFO, seccionesParaEnviar, etiquetasDeAsesor } from "@/lib/permisos";
+import { SECCIONES_DELEGABLES, SECCIONES_INFO, etiquetasDeAsesor, esRespuestaVigente, seccionesAGuardar } from "@/lib/permisos";
 import { Boton } from "../ui/boton";
 import { Tabla, FILA, CELDA } from "../ui/tabla";
 import { Modal, ModalPie } from "../ui/modal";
@@ -90,7 +90,9 @@ function LinkCaptacion({ slug }) {
 }
 
 // Casillas de secciones de la ficha: solo para el admin, sobre un asesor con cuenta.
-function BloqueSecciones({ tieneCuenta, marcadas, cargando, onAlternar }) {
+function BloqueSecciones({ tieneCuenta, marcadas, estado, onAlternar }) {
+  const cargando = estado === "cargando";
+  const fallo = estado === "fallo";
   return (
     <div className="rounded-xl border border-border bg-secondary/30 p-3.5 space-y-2.5">
       <p className="text-xs font-medium text-foreground inline-flex items-center gap-1.5">
@@ -98,6 +100,9 @@ function BloqueSecciones({ tieneCuenta, marcadas, cargando, onAlternar }) {
       </p>
       {!tieneCuenta && <p className="text-xs text-muted-foreground">Primero creale una cuenta de acceso</p>}
       {tieneCuenta && cargando && <p className="text-xs text-muted-foreground">Cargando…</p>}
+      {tieneCuenta && fallo && (
+        <p className="text-xs text-destructive">No se pudieron leer las secciones de este asesor, así que no se pueden cambiar ahora. Cerrá y volvé a abrir la ficha.</p>
+      )}
       <div className={`space-y-2 ${tieneCuenta ? "" : "opacity-50"}`}>
         {SECCIONES_DELEGABLES.map((id) => (
           <label key={id} className="flex items-start gap-2.5 cursor-pointer has-[:disabled]:cursor-not-allowed">
@@ -105,7 +110,7 @@ function BloqueSecciones({ tieneCuenta, marcadas, cargando, onAlternar }) {
               type="checkbox"
               className="mt-0.5 h-4 w-4 shrink-0 accent-foreground"
               checked={marcadas.includes(id)}
-              disabled={!tieneCuenta || cargando}
+              disabled={!tieneCuenta || estado !== "listo"}
               onChange={() => onAlternar(id)}
             />
             <span className="min-w-0">
@@ -120,10 +125,10 @@ function BloqueSecciones({ tieneCuenta, marcadas, cargando, onAlternar }) {
 }
 
 // Etiquetas de las secciones de un asesor en la lista (solo las ve el admin).
-function EtiquetasSecciones({ secciones }) {
+function EtiquetasSecciones({ secciones, cargaFallida }) {
   return (
     <div className="flex flex-wrap gap-1 mt-2">
-      {etiquetasDeAsesor(secciones).map((etiqueta) => (
+      {etiquetasDeAsesor(secciones, cargaFallida).map((etiqueta) => (
         <Insignia key={etiqueta} variante="neutral">{etiqueta}</Insignia>
       ))}
     </div>
@@ -144,13 +149,19 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
   const [usuarioEditado, setUsuarioEditado] = useState(null); // { usuarioId, tieneCuenta } del asesor abierto
   const [seccionesOriginales, setSeccionesOriginales] = useState([]);
   const [seccionesMarcadas, setSeccionesMarcadas] = useState([]);
-  const [cargandoSecciones, setCargandoSecciones] = useState(false);
+  const [estadoSecciones, setEstadoSecciones] = useState("listo"); // cargando | listo | fallo
+  const [listaSeccionesFallida, setListaSeccionesFallida] = useState(false);
+  // Asesor (usuarioId) cuya ficha está abierta: descarta respuestas tardías de otro.
+  const usuarioAbiertoRef = useRef(null);
 
   const cargarSecciones = useCallback(() => {
     if (!esAdmin) return Promise.resolve();
     return obtenerSeccionesDeAsesores()
-      .then((mapa) => setSeccionesPorUsuario(mapa || {}))
-      .catch(() => {});
+      .then((mapa) => {
+        setSeccionesPorUsuario(mapa || {});
+        setListaSeccionesFallida(false);
+      })
+      .catch(() => setListaSeccionesFallida(true));
   }, [esAdmin]);
 
   useEffect(() => {
@@ -174,7 +185,13 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
   const cambiaElLink =
     editando && original?.slug && form.nombre.trim() !== original.nombre;
 
+  function cerrar() {
+    usuarioAbiertoRef.current = null;
+    setAbierto(false);
+  }
+
   function abrirAlta() {
+    usuarioAbiertoRef.current = null;
     setEditId(null);
     setOriginal(null);
     setForm(FORM_VACIO);
@@ -200,15 +217,22 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
     setUsuarioEditado(esAdmin && !a.esAdmin ? { usuarioId: a.usuarioId, tieneCuenta: conCuenta } : null);
     setSeccionesOriginales([]);
     setSeccionesMarcadas([]);
+    usuarioAbiertoRef.current = a.usuarioId ?? null;
+    setEstadoSecciones(esAdmin && conCuenta ? "cargando" : "listo");
     if (esAdmin && conCuenta) {
-      setCargandoSecciones(true);
-      obtenerSeccionesDeAsesor(a.usuarioId)
+      const pedido = a.usuarioId;
+      obtenerSeccionesDeAsesor(pedido)
         .then((r) => {
+          if (!esRespuestaVigente(pedido, usuarioAbiertoRef.current)) return;
           setSeccionesOriginales(r?.secciones ?? []);
           setSeccionesMarcadas(r?.secciones ?? []);
+          setEstadoSecciones("listo");
         })
-        .catch((err) => setError(err.message || "No se pudieron leer las secciones del asesor."))
-        .finally(() => setCargandoSecciones(false));
+        .catch((err) => {
+          if (!esRespuestaVigente(pedido, usuarioAbiertoRef.current)) return;
+          setEstadoSecciones("fallo");
+          setError(err.message || "No se pudieron leer las secciones del asesor.");
+        });
     }
   }
 
@@ -239,9 +263,13 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
     try {
       if (editando) {
         await actualizarAsesor(editId, form);
-        const aEnviar = seccionesParaEnviar(seccionesMarcadas);
-        const cambiaron = aEnviar.join() !== seccionesParaEnviar(seccionesOriginales).join();
-        if (usuarioEditado?.tieneCuenta && !cargandoSecciones && cambiaron) {
+        const aEnviar = seccionesAGuardar({
+          tieneCuenta: Boolean(usuarioEditado?.tieneCuenta),
+          estado: estadoSecciones,
+          marcadas: seccionesMarcadas,
+          originales: seccionesOriginales,
+        });
+        if (aEnviar) {
           try {
             await guardarSeccionesDeAsesor(usuarioEditado.usuarioId, aEnviar);
           } catch (err) {
@@ -256,7 +284,7 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
       } else {
         await crearAsesor(form);
       }
-      setAbierto(false);
+      cerrar();
       onRecargar?.();
     } catch (err) {
       setError(err.message || "No se pudo guardar el asesor.");
@@ -356,7 +384,7 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
               </td>
               <td className={CELDA}>
                 {insigniaAcceso(a)}
-                {esAdmin && !a.esAdmin && <EtiquetasSecciones secciones={seccionesPorUsuario[a.usuarioId]} />}
+                {esAdmin && !a.esAdmin && <EtiquetasSecciones secciones={seccionesPorUsuario[a.usuarioId]} cargaFallida={listaSeccionesFallida} />}
               </td>
               {esAdmin && (
                 <td className={CELDA}>
@@ -385,7 +413,7 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
                 </div>
                 {insigniaAcceso(a)}
               </div>
-              {esAdmin && !a.esAdmin && <EtiquetasSecciones secciones={seccionesPorUsuario[a.usuarioId]} />}
+              {esAdmin && !a.esAdmin && <EtiquetasSecciones secciones={seccionesPorUsuario[a.usuarioId]} cargaFallida={listaSeccionesFallida} />}
               <div className="flex flex-col gap-1 mt-2 text-xs text-muted-foreground">
                 {a.telefono && <span className="inline-flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 shrink-0" /> {a.telefono}</span>}
                 {a.email && <span className="inline-flex items-center gap-1.5 break-all"><Mail className="w-3.5 h-3.5 shrink-0" /> {a.email}</span>}
@@ -401,7 +429,7 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
         <Modal
           titulo={editando ? "Editar asesor" : "Nuevo asesor"}
           icono={editando ? Pencil : UserPlus}
-          onCerrar={() => setAbierto(false)}
+          onCerrar={cerrar}
           ancho="max-w-md"
         >
           <form onSubmit={enviar} className="px-6 py-5 space-y-4 overflow-auto">
@@ -459,7 +487,7 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
               <BloqueSecciones
                 tieneCuenta={usuarioEditado.tieneCuenta}
                 marcadas={seccionesMarcadas}
-                cargando={cargandoSecciones}
+                estado={estadoSecciones}
                 onAlternar={alternarSeccion}
               />
             )}
@@ -471,7 +499,7 @@ export function SeccionAsesores({ asesores, busqueda, onRecargar, esAdmin = fals
             )}
 
             <ModalPie className="px-0 pb-0 border-t-0">
-              <Boton variante="fantasma" onClick={() => setAbierto(false)}>
+              <Boton variante="fantasma" onClick={cerrar}>
                 Cancelar
               </Boton>
               <Boton type="submit" variante="primario" cargando={guardando}>

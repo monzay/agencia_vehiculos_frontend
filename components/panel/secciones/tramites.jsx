@@ -23,8 +23,14 @@ export function SeccionTramites({ onSenaCreada, onTramiteCreado }) {
         <FormularioOperacion
           operacion={abierto}
           onCerrar={() => setAbierto(null)}
-          onSenaCreada={onSenaCreada}
-          onTramiteCreado={onTramiteCreado}
+          onSenaCreada={(sena) => {
+            setAbierto(null);
+            onSenaCreada?.(sena);
+          }}
+          onTramiteCreado={(tramite) => {
+            setAbierto(null);
+            onTramiteCreado?.(tramite);
+          }}
         />
       )}
     </div>

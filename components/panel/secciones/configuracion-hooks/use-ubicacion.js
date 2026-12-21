@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { guardarUbicacion } from "@/lib/api";
-import { usarBorrador } from "./usar-borrador";
-import { usarGuardado } from "./usar-guardado";
+import { useBorrador } from "./use-borrador";
+import { useGuardado } from "./use-guardado";
 
 const VACIA = { nombre: "", direccion: "", mapsUrl: "", latitud: "", longitud: "" };
 
@@ -33,9 +33,9 @@ function validar({ nombre, direccion, latitud, longitud }) {
   return null;
 }
 
-export function usarUbicacion(ubicacion, onUbicacion) {
-  const { borrador, original, cambiar, reemplazar, descartar: volver } = usarBorrador(ubicacion, aFormulario);
-  const { guardando, error, ok, reiniciar, quitarOk, ejecutar } = usarGuardado();
+export function useUbicacion(ubicacion, onUbicacion) {
+  const { borrador, original, cambiar, reemplazar, descartar: volver } = useBorrador(ubicacion, aFormulario);
+  const { guardando, error, ok, reiniciar, quitarOk, ejecutar } = useGuardado();
   const [manual, setManual] = useState(false); // coordenadas a mano (poco común)
 
   const sucio = JSON.stringify(borrador) !== JSON.stringify(original);

@@ -8,22 +8,22 @@ import { TarjetaChatWeb } from "./configuracion-chat-web";
 import { TarjetaMisDatos } from "./configuracion-mis-datos";
 import { TarjetaReparto } from "./configuracion-reparto";
 import { GrupoConfig } from "./configuracion-ui";
-import { usarUbicacion } from "./configuracion-hooks/usar-ubicacion";
-import { usarHorarios } from "./configuracion-hooks/usar-horarios";
-import { usarCondiciones } from "./configuracion-hooks/usar-condiciones";
-import { usarCredito } from "./configuracion-hooks/usar-credito";
-import { usarChatWeb } from "./configuracion-hooks/usar-chat-web";
-import { usarReparto } from "./configuracion-hooks/usar-reparto";
-import { usarMisDatos } from "./configuracion-hooks/usar-mis-datos";
+import { useUbicacion } from "./configuracion-hooks/use-ubicacion";
+import { useHorarios } from "./configuracion-hooks/use-horarios";
+import { useCondiciones } from "./configuracion-hooks/use-condiciones";
+import { useCredito } from "./configuracion-hooks/use-credito";
+import { useChatWeb } from "./configuracion-hooks/use-chat-web";
+import { useReparto } from "./configuracion-hooks/use-reparto";
+import { useMisDatos } from "./configuracion-hooks/use-mis-datos";
 
 export function SeccionConfiguracion({ usuario, onUsuario, config, onConfig, ubicacion, onUbicacion, horarios, onHorarios, asesores = [], onRecargar }) {
-  const misDatos = usarMisDatos(usuario, onUsuario);
-  const temaUbicacion = usarUbicacion(ubicacion, onUbicacion);
-  const temaHorarios = usarHorarios(horarios, onHorarios);
-  const condiciones = usarCondiciones();
-  const reparto = usarReparto({ config, onConfig, asesores, onRecargar });
-  const chatWeb = usarChatWeb();
-  const credito = usarCredito();
+  const misDatos = useMisDatos(usuario, onUsuario);
+  const temaUbicacion = useUbicacion(ubicacion, onUbicacion);
+  const temaHorarios = useHorarios(horarios, onHorarios);
+  const condiciones = useCondiciones();
+  const reparto = useReparto({ config, onConfig, asesores, onRecargar });
+  const chatWeb = useChatWeb();
+  const credito = useCredito();
 
   return (
     <div className="max-w-3xl space-y-8">

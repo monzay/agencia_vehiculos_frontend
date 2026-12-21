@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { obtenerPrivacidad, publicarPrivacidad } from "@/lib/api";
-import { usarCarga } from "./usar-carga";
-import { usarGuardado } from "./usar-guardado";
+import { useCarga } from "./use-carga";
+import { useGuardado } from "./use-guardado";
 
 const MENSAJE_CARGA = "No se pudo cargar la política de privacidad.";
 
@@ -22,10 +22,10 @@ Tus derechos: podés pedir acceder, corregir o suprimir tus datos, y retirar tu 
 const MARCADOR_SIN_COMPLETAR = /\[[A-ZÁÉÍÓÚÑ ]+\]/;
 
 // `edicion` es null mientras no se escribió nada: el texto sale de la política vigente o de la plantilla.
-export function usarCredito() {
-  const { datos: vigente, setDatos, cargando, errorCarga, reintentar } = usarCarga(obtenerPrivacidad, MENSAJE_CARGA);
+export function useCredito() {
+  const { datos: vigente, setDatos, cargando, errorCarga, reintentar } = useCarga(obtenerPrivacidad, MENSAJE_CARGA);
   const [edicion, setEdicion] = useState(null);
-  const { guardando: publicando, error, ok, reiniciar, ejecutar } = usarGuardado();
+  const { guardando: publicando, error, ok, reiniciar, ejecutar } = useGuardado();
 
   const cargado = !cargando && !errorCarga;
   const base = vigente?.texto ?? PLANTILLA;

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 // Pide sus datos al montarse. `reintentar` limpia el error y vuelve a "cargando" antes de pedir de nuevo.
 // `pedir` tiene que ser estable (una función de lib/api, no una creada en el render).
-export function usarCarga(pedir, mensajeError) {
+export function useCarga(pedir, mensajeError) {
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState(null);

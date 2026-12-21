@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { actualizarConfig, actualizarAsesor } from "@/lib/api";
 
-export function usarReparto({ config, onConfig, asesores = [], onRecargar }) {
+export function useReparto({ config, onConfig, asesores = [], onRecargar }) {
   const [guardandoReparto, setGuardandoReparto] = useState(false);
   const [guardandoAsesorId, setGuardandoAsesorId] = useState(null);
   const [errorReparto, setErrorReparto] = useState(null);

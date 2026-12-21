@@ -1,11 +1,11 @@
 import { guardarHorarios } from "@/lib/api";
 import { aFormulario, aPayload, apagarCortado, prenderCortado, validarHorarios } from "@/lib/horarios";
-import { usarBorrador } from "./usar-borrador";
-import { usarGuardado } from "./usar-guardado";
+import { useBorrador } from "./use-borrador";
+import { useGuardado } from "./use-guardado";
 
-export function usarHorarios(horarios, onHorarios) {
-  const { borrador: mapa, original, cambiar, reemplazar, descartar: volver } = usarBorrador(horarios, aFormulario);
-  const { guardando, error, ok, reiniciar, quitarOk, ejecutar } = usarGuardado();
+export function useHorarios(horarios, onHorarios) {
+  const { borrador: mapa, original, cambiar, reemplazar, descartar: volver } = useBorrador(horarios, aFormulario);
+  const { guardando, error, ok, reiniciar, quitarOk, ejecutar } = useGuardado();
 
   const sucio = JSON.stringify(mapa) !== JSON.stringify(original);
 

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { obtenerCondicionesVenta, guardarCondicionesVenta } from "@/lib/api";
 import { armarEnvio, cambiarGarantia, hayCambios, validarCondiciones } from "@/lib/condiciones-venta";
-import { usarCarga } from "./usar-carga";
-import { usarGuardado } from "./usar-guardado";
+import { useCarga } from "./use-carga";
+import { useGuardado } from "./use-guardado";
 
 const MENSAJE_CARGA = "No se pudieron cargar las condiciones de venta.";
 
@@ -26,10 +26,10 @@ const VACIO = {
 };
 
 // Las 16 claves se guardan juntas. `edicion` es null mientras no se escribió nada.
-export function usarCondiciones() {
-  const { datos: original, setDatos, cargando, errorCarga, reintentar } = usarCarga(obtenerCondicionesVenta, MENSAJE_CARGA);
+export function useCondiciones() {
+  const { datos: original, setDatos, cargando, errorCarga, reintentar } = useCarga(obtenerCondicionesVenta, MENSAJE_CARGA);
   const [edicion, setEdicion] = useState(null);
-  const { guardando, error, ok, setError, reiniciar, ejecutar } = usarGuardado();
+  const { guardando, error, ok, setError, reiniciar, ejecutar } = useGuardado();
 
   const estado = edicion ?? original ?? VACIO;
   const sucio = Boolean(edicion && original && hayCambios(original, edicion));

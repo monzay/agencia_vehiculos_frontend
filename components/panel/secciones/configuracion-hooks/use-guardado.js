@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 // Estado común de un guardado: en curso, error y aviso de éxito.
-export function usarGuardado() {
+export function useGuardado() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
   const [ok, setOk] = useState(false);

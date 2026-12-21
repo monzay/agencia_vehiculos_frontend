@@ -1,6 +1,6 @@
 import { actualizarMiPerfil } from "@/lib/api";
-import { usarBorrador } from "./usar-borrador";
-import { usarGuardado } from "./usar-guardado";
+import { useBorrador } from "./use-borrador";
+import { useGuardado } from "./use-guardado";
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -12,9 +12,9 @@ function validar({ nombre, email }) {
   return null;
 }
 
-export function usarMisDatos(usuario, onUsuario) {
-  const { borrador, original, cambiar, descartar: volver } = usarBorrador(usuario, aFormulario);
-  const { guardando, error, ok, reiniciar, quitarOk, ejecutar } = usarGuardado();
+export function useMisDatos(usuario, onUsuario) {
+  const { borrador, original, cambiar, descartar: volver } = useBorrador(usuario, aFormulario);
+  const { guardando, error, ok, reiniciar, quitarOk, ejecutar } = useGuardado();
 
   const sucio = borrador.nombre.trim() !== original.nombre || borrador.email.trim() !== original.email;
 

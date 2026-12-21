@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Handshake, Plus, X } from "lucide-react";
-import { obtenerCondicionesVenta, guardarCondicionesVenta } from "@/lib/api";
-import { aOpcion, armarEnvio, cambiarGarantia, deOpcion, hayCambios, validarCondiciones, validarNombreNuevo } from "@/lib/condiciones-venta";
+import { aOpcion, deOpcion, validarNombreNuevo } from "@/lib/condiciones-venta";
 import { CabeceraTarjeta } from "./configuracion-ui";
 import { CLASE_INPUT } from "../ui/campo";
 import { cn } from "@/lib/utilidades";
@@ -13,25 +12,6 @@ import { Input } from "@/components/interfaz/entrada";
 import { Label } from "@/components/interfaz/etiqueta";
 import { Separator } from "@/components/interfaz/separador";
 import { Alert, AlertDescription } from "@/components/interfaz/alerta";
-
-const VACIO = {
-  trabajaBancos: null,
-  bancos: [],
-  trabajaFinancieras: null,
-  financieras: [],
-  tiposCuota: null,
-  garantia: null,
-  garantiaDetalle: null,
-  recibeUsados: null,
-  usadosDetalle: null,
-  aceptaTarjetas: null,
-  tarjetas: [],
-  aceptaCheques: null,
-  cheques: [],
-  aceptaEfectivo: null,
-  aceptaTransferencia: null,
-  aceptaDolares: null,
-};
 
 const TIPOS = [
   { valor: "", label: "Sin definir" },
@@ -138,59 +118,9 @@ function CampoRespuestaGarantia({ valor, onCambio, ayudaId }) {
   );
 }
 
-export function TarjetaCondiciones() {
-  const [original, setOriginal] = useState(null);
-  const [estado, setEstado] = useState(VACIO);
-  const [cargando, setCargando] = useState(true);
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState(null);
-  const [ok, setOk] = useState(false);
-
-  const cambiar = (campo, valor) => {
-    setEstado((e) => ({ ...e, [campo]: valor }));
-    setOk(false);
-    setError(null);
-  };
-  const cambiarOpcionGarantia = (valor) => {
-    setEstado((e) => cambiarGarantia(original, e, valor));
-    setOk(false);
-    setError(null);
-  };
-  const sinCambios = !original || !hayCambios(original, estado);
-
-  useEffect(() => {
-    let montado = true;
-    obtenerCondicionesVenta()
-      .then((c) => {
-        if (!montado) return;
-        setOriginal(c);
-        setEstado(c);
-      })
-      .catch((err) => montado && setError(err.message || "No se pudieron cargar las condiciones de venta."))
-      .finally(() => montado && setCargando(false));
-    return () => {
-      montado = false;
-    };
-  }, []);
-
-  async function guardar() {
-    setError(null);
-    setOk(false);
-    const errores = validarCondiciones(estado);
-    const primero = Object.values(errores)[0];
-    if (primero) return setError(primero);
-    setGuardando(true);
-    try {
-      const guardado = await guardarCondicionesVenta(armarEnvio(estado));
-      setOriginal(guardado);
-      setEstado(guardado);
-      setOk(true);
-    } catch (err) {
-      setError(err.message || "No se pudieron guardar las condiciones.");
-    } finally {
-      setGuardando(false);
-    }
-  }
+export function TarjetaCondiciones({ tema }) {
+  const { estado, cambiar, cambiarOpcionGarantia, setError, cargando, errorCarga, sucio, guardando, ok, guardar } = tema;
+  const error = tema.error ?? errorCarga;
 
   return (
     <Card role="region" aria-label="Condiciones de venta">
@@ -308,7 +238,7 @@ export function TarjetaCondiciones() {
         )}
       </CardContent>
       <CardFooter className="justify-end border-t pt-4">
-        <Boton type="button" onClick={guardar} disabled={cargando || guardando || sinCambios}>
+        <Boton type="button" onClick={guardar} disabled={cargando || guardando || !sucio}>
           {guardando ? "Guardando…" : "Guardar condiciones"}
         </Boton>
       </CardFooter>

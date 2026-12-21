@@ -1,56 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
 import { Clock } from "lucide-react";
-import { guardarHorarios } from "@/lib/api";
 import { CabeceraTarjeta } from "./configuracion-ui";
 import { Card, CardContent, CardFooter } from "@/components/interfaz/tarjeta";
 import { Boton } from "@/components/interfaz/boton";
 import { Input } from "@/components/interfaz/entrada";
 import { Switch } from "@/components/interfaz/interruptor";
 import { Alert, AlertDescription } from "@/components/interfaz/alerta";
-import { ORDEN, aFormulario, aPayload, apagarCortado, prenderCortado, validarHorarios } from "@/lib/horarios";
+import { ORDEN } from "@/lib/horarios";
 
-export function TarjetaHorarios({ horarios, onHorarios }) {
-  const [mapa, setMapa] = useState(() => aFormulario(horarios));
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState(null);
-  const [ok, setOk] = useState(false);
+export function TarjetaHorarios({ tema }) {
+  const { mapa, cambiarCampo: set, cambiarCortado, sucio, guardando, error, ok, guardar } = tema;
 
-  // El panel carga los horarios de forma asíncrona: se sincroniza al llegar.
-  useEffect(() => setMapa(aFormulario(horarios)), [horarios]);
-
-  const inicial = useMemo(() => aFormulario(horarios), [horarios]);
-  const sinCambios = JSON.stringify(mapa) === JSON.stringify(inicial);
-
-  const set = (dia, campo, valor) => {
-    setMapa((m) => ({ ...m, [dia]: { ...m[dia], [campo]: valor } }));
-    setOk(false);
-  };
-
-  const cambiarCortado = (dia, prendido) => {
-    setMapa((m) => ({ ...m, [dia]: prendido ? prenderCortado(m[dia]) : apagarCortado(m[dia]) }));
-    setOk(false);
-  };
-
-  async function enviar(e) {
+  function enviar(e) {
     e.preventDefault();
-    setError(null);
-    setOk(false);
-
-    const problema = validarHorarios(mapa);
-    if (problema) return setError(problema);
-
-    setGuardando(true);
-    try {
-      const guardados = await guardarHorarios(aPayload(mapa));
-      onHorarios?.(guardados);
-      setOk(true);
-    } catch (err) {
-      setError(err.message || "No se pudieron guardar los horarios.");
-    } finally {
-      setGuardando(false);
-    }
+    guardar();
   }
 
   return (
@@ -146,7 +110,7 @@ export function TarjetaHorarios({ horarios, onHorarios }) {
         </CardContent>
 
         <CardFooter className="justify-end border-t pt-4">
-          <Boton type="submit" disabled={sinCambios || guardando}>
+          <Boton type="submit" disabled={!sucio || guardando}>
             {guardando ? "Guardando…" : "Guardar horarios"}
           </Boton>
         </CardFooter>

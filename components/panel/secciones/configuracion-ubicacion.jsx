@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { MapPin, ExternalLink, ChevronDown, ChevronRight } from "lucide-react";
-import { guardarUbicacion } from "@/lib/api";
 import { CabeceraTarjeta } from "./configuracion-ui";
 import { Card, CardContent, CardFooter } from "@/components/interfaz/tarjeta";
 import { Boton } from "@/components/interfaz/boton";
@@ -10,79 +8,13 @@ import { Input } from "@/components/interfaz/entrada";
 import { Label } from "@/components/interfaz/etiqueta";
 import { Alert, AlertDescription } from "@/components/interfaz/alerta";
 
-const VACIA = { nombre: "", direccion: "", mapsUrl: "", latitud: "", longitud: "" };
+export function TarjetaUbicacion({ tema }) {
+  const { form, cambiarCampo, manual, setManual, coordsGuardadas, sucio, guardando, error, ok, guardar } = tema;
+  const campo = (clave) => (e) => cambiarCampo(clave, e.target.value);
 
-// Los inputs son texto: se guardan como string y el backend los convierte.
-const aFormulario = (u) =>
-  u
-    ? {
-        nombre: u.nombre ?? "",
-        direccion: u.direccion ?? "",
-        mapsUrl: u.mapsUrl ?? "",
-        latitud: u.latitud != null ? String(u.latitud) : "",
-        longitud: u.longitud != null ? String(u.longitud) : "",
-      }
-    : VACIA;
-
-// Solo lo que se puede saber sin consultar al backend. El link se valida allá,
-// que es donde vive el parser: duplicarlo acá sería tener dos verdades.
-function validar({ nombre, direccion, latitud, longitud }) {
-  if (!nombre.trim()) return "El nombre de la agencia es obligatorio.";
-  if (!direccion.trim()) return "La dirección es obligatoria.";
-
-  const lat = latitud.trim();
-  const lng = longitud.trim();
-  if (!lat !== !lng) return "Cargá latitud y longitud juntas, o ninguna de las dos.";
-  if (lat) {
-    if (!Number.isFinite(Number(lat)) || Math.abs(Number(lat)) > 90) return "La latitud debe estar entre -90 y 90.";
-    if (!Number.isFinite(Number(lng)) || Math.abs(Number(lng)) > 180) return "La longitud debe estar entre -180 y 180.";
-  }
-  return null;
-}
-
-export function TarjetaUbicacion({ ubicacion, onUbicacion }) {
-  const [form, setForm] = useState(aFormulario(ubicacion));
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState(null);
-  const [ok, setOk] = useState(false);
-  const [manual, setManual] = useState(false); // coordenadas a mano (poco común)
-
-  // El panel carga la ubicación de forma asíncrona: se sincroniza al llegar.
-  useEffect(() => setForm(aFormulario(ubicacion)), [ubicacion]);
-
-  const campo = (clave) => (e) => {
-    setForm((f) => ({ ...f, [clave]: e.target.value }));
-    setOk(false);
-  };
-
-  const sinCambios = JSON.stringify(form) === JSON.stringify(aFormulario(ubicacion));
-  const coordsGuardadas = ubicacion?.tieneCoordenadas ? `${ubicacion.latitud}, ${ubicacion.longitud}` : null;
-
-  async function enviar(e) {
+  function enviar(e) {
     e.preventDefault();
-    setError(null);
-    setOk(false);
-
-    const problema = validar(form);
-    if (problema) return setError(problema);
-
-    setGuardando(true);
-    try {
-      const guardada = await guardarUbicacion({
-        nombre: form.nombre.trim(),
-        direccion: form.direccion.trim(),
-        mapsUrl: form.mapsUrl.trim() || null,
-        // Solo se mandan si el admin las escribió: si no, salen del link.
-        latitud: manual ? form.latitud.trim() || null : null,
-        longitud: manual ? form.longitud.trim() || null : null,
-      });
-      onUbicacion?.(guardada);
-      setOk(true);
-    } catch (err) {
-      setError(err.message || "No se pudo guardar la ubicación.");
-    } finally {
-      setGuardando(false);
-    }
+    guardar();
   }
 
   return (
@@ -175,7 +107,7 @@ export function TarjetaUbicacion({ ubicacion, onUbicacion }) {
         </CardContent>
 
         <CardFooter className="justify-end border-t pt-4">
-          <Boton type="submit" disabled={sinCambios || guardando}>
+          <Boton type="submit" disabled={!sucio || guardando}>
             {guardando ? "Guardando…" : "Guardar ubicación"}
           </Boton>
         </CardFooter>

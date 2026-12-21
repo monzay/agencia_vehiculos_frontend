@@ -1,15 +1,13 @@
 "use client";
 
-import { MapPin, ExternalLink, ChevronDown, ChevronRight } from "lucide-react";
-import { CabeceraTarjeta } from "./configuracion-ui";
-import { Card, CardContent, CardFooter } from "@/components/interfaz/tarjeta";
-import { Boton } from "@/components/interfaz/boton";
+import { ExternalLink, ChevronDown, ChevronRight } from "lucide-react";
+import { ID_FORMULARIO } from "./configuracion-ui";
+import { Card, CardContent } from "@/components/interfaz/tarjeta";
 import { Input } from "@/components/interfaz/entrada";
 import { Label } from "@/components/interfaz/etiqueta";
-import { Alert, AlertDescription } from "@/components/interfaz/alerta";
 
 export function TarjetaUbicacion({ tema }) {
-  const { form, cambiarCampo, manual, setManual, coordsGuardadas, sucio, guardando, error, ok, guardar } = tema;
+  const { form, cambiarCampo, manual, setManual, coordsGuardadas, guardar } = tema;
   const campo = (clave) => (e) => cambiarCampo(clave, e.target.value);
 
   function enviar(e) {
@@ -19,13 +17,7 @@ export function TarjetaUbicacion({ tema }) {
 
   return (
     <Card>
-      <CabeceraTarjeta
-        icon={MapPin}
-        titulo="Ubicación de la agencia"
-        descripcion="El bot la manda sola al terminar una consulta de vehículo o de venta."
-      />
-
-      <form onSubmit={enviar}>
+      <form id={ID_FORMULARIO} onSubmit={enviar}>
         <CardContent className="space-y-5">
           <div className="grid gap-2">
             <Label htmlFor="ubi-nombre">Nombre del local</Label>
@@ -93,24 +85,7 @@ export function TarjetaUbicacion({ tema }) {
               </div>
             )}
           </div>
-
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          {ok && (
-            <Alert>
-              <AlertDescription>Ubicación actualizada.</AlertDescription>
-            </Alert>
-          )}
         </CardContent>
-
-        <CardFooter className="justify-end border-t pt-4">
-          <Boton type="submit" disabled={!sucio || guardando}>
-            {guardando ? "Guardando…" : "Guardar ubicación"}
-          </Boton>
-        </CardFooter>
       </form>
     </Card>
   );

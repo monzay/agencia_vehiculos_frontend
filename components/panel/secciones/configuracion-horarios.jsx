@@ -1,16 +1,13 @@
 "use client";
 
-import { Clock } from "lucide-react";
-import { CabeceraTarjeta } from "./configuracion-ui";
-import { Card, CardContent, CardFooter } from "@/components/interfaz/tarjeta";
-import { Boton } from "@/components/interfaz/boton";
+import { ID_FORMULARIO } from "./configuracion-ui";
+import { Card, CardContent } from "@/components/interfaz/tarjeta";
 import { Input } from "@/components/interfaz/entrada";
 import { Switch } from "@/components/interfaz/interruptor";
-import { Alert, AlertDescription } from "@/components/interfaz/alerta";
 import { ORDEN } from "@/lib/horarios";
 
 export function TarjetaHorarios({ tema }) {
-  const { mapa, cambiarCampo: set, cambiarCortado, sucio, guardando, error, ok, guardar } = tema;
+  const { mapa, cambiarCampo: set, cambiarCortado, guardando, guardar } = tema;
 
   function enviar(e) {
     e.preventDefault();
@@ -19,14 +16,7 @@ export function TarjetaHorarios({ tema }) {
 
   return (
     <Card>
-      <CabeceraTarjeta
-        icon={Clock}
-        iconClassName="text-white"
-        titulo="Horarios de atención"
-        descripcion="El bot los usa para responder si la agencia está abierta. Apagá el día para marcarlo cerrado; si cierra al mediodía, activá Cortado para cargar la segunda franja."
-      />
-
-      <form onSubmit={enviar}>
+      <form id={ID_FORMULARIO} onSubmit={enviar}>
         <CardContent className="space-y-2">
           {ORDEN.map(({ dia, nombre }) => {
             const d = mapa[dia];
@@ -96,24 +86,7 @@ export function TarjetaHorarios({ tema }) {
               </div>
             );
           })}
-
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          {ok && (
-            <Alert>
-              <AlertDescription>Horarios actualizados.</AlertDescription>
-            </Alert>
-          )}
         </CardContent>
-
-        <CardFooter className="justify-end border-t pt-4">
-          <Boton type="submit" disabled={!sucio || guardando}>
-            {guardando ? "Guardando…" : "Guardar horarios"}
-          </Boton>
-        </CardFooter>
       </form>
     </Card>
   );

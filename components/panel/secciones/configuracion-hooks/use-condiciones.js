@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { obtenerCondicionesVenta, guardarCondicionesVenta } from "@/lib/api";
-import { armarEnvio, cambiarGarantia, hayCambios, validarCondiciones } from "@/lib/condiciones-venta";
+import { armarEnvio, cambiarGarantia, cambiosPorParte, hayCambios, validarCondiciones } from "@/lib/condiciones-venta";
 import { useCarga } from "./use-carga";
 import { useGuardado } from "./use-guardado";
 
@@ -25,6 +25,8 @@ const VACIO = {
   aceptaDolares: null,
 };
 
+const SIN_CAMBIOS = { financiacion: false, medios: false, garantia: false };
+
 // Las 16 claves se guardan juntas. `edicion` es null mientras no se escribió nada.
 export function useCondiciones() {
   const { datos: original, setDatos, cargando, errorCarga, reintentar } = useCarga(obtenerCondicionesVenta, MENSAJE_CARGA);
@@ -33,6 +35,7 @@ export function useCondiciones() {
 
   const estado = edicion ?? original ?? VACIO;
   const sucio = Boolean(edicion && original && hayCambios(original, edicion));
+  const cambios = edicion && original ? cambiosPorParte(original, edicion) : SIN_CAMBIOS;
 
   const editar = (transformar) => {
     setEdicion((e) => transformar(e ?? original ?? VACIO));
@@ -57,5 +60,5 @@ export function useCondiciones() {
       },
     });
 
-  return { estado, cambiar, cambiarOpcionGarantia, setError, cargando, errorCarga, reintentar, sucio, guardando, error, ok, guardar, descartar };
+  return { estado, cambiar, cambiarOpcionGarantia, setError, cargando, errorCarga, reintentar, sucio, cambios, guardando, error, ok, guardar, descartar };
 }

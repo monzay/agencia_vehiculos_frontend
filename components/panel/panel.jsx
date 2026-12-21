@@ -265,7 +265,7 @@ export function Panel({ consultaId = null }) {
           onAbrirMenu={() => setMenuMovil(true)}
         />}
 
-        <main className={seccion === "consultas" ? "flex-1 overflow-hidden" : "flex-1 p-4 sm:p-6 overflow-auto"}>
+        <main className={seccion === "consultas" ? "flex-1 overflow-hidden" : `flex-1 p-4 sm:p-6 ${seccion === "configuracion" ? "overflow-x-clip" : "overflow-auto"}`}>
           {error && seccion === "consultas" && (
             <ConsultasError
               error={error}

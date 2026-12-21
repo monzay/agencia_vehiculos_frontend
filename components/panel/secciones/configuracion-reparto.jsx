@@ -1,7 +1,6 @@
 "use client";
 
-import { Scale, Users } from "lucide-react";
-import { CabeceraTarjeta } from "./configuracion-ui";
+import { Users } from "lucide-react";
 import { Card, CardContent } from "@/components/interfaz/tarjeta";
 import { Label } from "@/components/interfaz/etiqueta";
 import { Switch } from "@/components/interfaz/interruptor";
@@ -14,11 +13,6 @@ export function TarjetaReparto({ tema }) {
 
   return (
     <Card>
-      <CabeceraTarjeta
-        icon={Scale}
-        titulo="Repartición de consultas"
-        descripcion="Controlá cómo se reparten las consultas entre asesores."
-      />
       <CardContent className="space-y-6">
         {/* Toggle global */}
         <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-secondary/40 p-4">

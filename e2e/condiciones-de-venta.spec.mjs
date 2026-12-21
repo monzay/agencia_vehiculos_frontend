@@ -46,15 +46,19 @@ async function guardar(token, estado) {
   expect(respuesta.status).toBe(200);
 }
 
-// La tarjeta es una región con nombre; sus selects, campos y botones se buscan por label accesible.
-async function abrirConfiguracion(page, token) {
+// Pasa por el índice de Configuración hasta la parte pedida: es una región con nombre; sus selects, campos y
+// botones se buscan por label accesible, y "Guardar" es el de la barra de abajo.
+async function abrirConfiguracion(page, token, parte) {
   await page.addInitScript((valor) => localStorage.setItem("agencia_token", valor), token);
   await page.goto("/admin");
   await page.locator("aside").getByText("Configuración", { exact: true }).click();
-  const tarjeta = page.getByRole("region", { name: "Condiciones de venta" });
+  await page.getByRole("navigation", { name: "Secciones de Configuración" }).getByRole("button", { name: new RegExp(`^${parte}`) }).click();
+  const tarjeta = page.getByRole("region", { name: parte });
   await expect(tarjeta).toBeVisible();
   return tarjeta;
 }
+
+const botonGuardar = (tarjeta) => tarjeta.getByRole("button", { name: "Guardar", exact: true });
 
 // Playwright exige que el primer argumento sea un patrón de objeto, aunque esté vacío.
 // eslint-disable-next-line no-empty-pattern
@@ -95,8 +99,8 @@ test.afterAll(async () => {
 test("el admin carga y guarda: bancos, Galicia y Fija y UVA siguen al recargar", async ({ page }) => {
   await preparar();
 
-  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
-  const guardarBoton = tarjeta.getByRole("button", { name: "Guardar condiciones" });
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin, "Financiación");
+  const guardarBoton = botonGuardar(tarjeta);
   await expect(tarjeta.getByLabel("Tipos de cuota").locator("option")).toHaveText([
     "Sin definir", "Solo fija", "Solo UVA", "Fija y UVA",
   ]);
@@ -113,7 +117,7 @@ test("el admin carga y guarda: bancos, Galicia y Fija y UVA siguen al recargar",
   await expect(page.getByText("Condiciones actualizadas")).toBeVisible();
 
   await page.reload();
-  const recargada = await abrirConfiguracion(page, tokenAdmin);
+  const recargada = await abrirConfiguracion(page, tokenAdmin, "Financiación");
   await expect(recargada.getByLabel("¿Trabaja con bancos?")).toHaveValue("si");
   await expect(recargada.getByText("Galicia", { exact: true })).toBeVisible();
   await expect(recargada.getByLabel("Tipos de cuota")).toHaveValue("fija_y_uva");
@@ -121,7 +125,7 @@ test("el admin carga y guarda: bancos, Galicia y Fija y UVA siguen al recargar",
 
 test("la tarjeta tiene los dos Sí/No de financiación y, con Sí en financieras, la lista con Agregar financiera", async ({ page }) => {
   await preparar();
-  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin, "Financiación");
   for (const etiqueta of ["¿Trabaja con bancos?", "¿Trabaja con financieras?"]) {
     await expect(tarjeta.getByLabel(etiqueta).locator("option")).toHaveText(["Sin definir", "Sí", "No"]);
   }
@@ -133,7 +137,7 @@ test("la tarjeta tiene los dos Sí/No de financiación y, con Sí en financieras
 
 test("la tarjeta no muestra ¿Financia por la casa?", async ({ page }) => {
   await preparar();
-  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin, "Financiación");
   await expect(tarjeta.getByLabel("¿Trabaja con bancos?")).toBeVisible();
   await expect(tarjeta.getByText("¿Financia por la casa?")).toHaveCount(0);
   await expect(tarjeta.getByLabel("¿Financia por la casa?")).toHaveCount(0);
@@ -141,7 +145,7 @@ test("la tarjeta no muestra ¿Financia por la casa?", async ({ page }) => {
 
 test("medios de pago: la lista de tarjetas y la de cheques aparecen solo con Sí", async ({ page }) => {
   await preparar();
-  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin, "Medios de pago");
   await expect(tarjeta.getByText("Medios de pago", { exact: true })).toBeVisible();
 
   const medios = [
@@ -171,14 +175,14 @@ test("medios de pago: la lista de tarjetas y la de cheques aparecen solo con Sí
 
 test("medios de pago: tarjetas en Sí con Visa y cheques en No se guardan y siguen al recargar", async ({ page }) => {
   await preparar();
-  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin, "Medios de pago");
 
   await tarjeta.getByLabel("¿Acepta tarjetas?").selectOption({ label: "Sí" });
   await tarjeta.getByLabel("Agregar tarjeta").fill("Visa");
   await tarjeta.getByRole("button", { name: "Agregar tarjeta" }).click();
   await expect(tarjeta.getByText("Visa", { exact: true })).toBeVisible();
   await tarjeta.getByLabel("¿Acepta cheques?").selectOption({ label: "No" });
-  await tarjeta.getByRole("button", { name: "Guardar condiciones" }).click();
+  await botonGuardar(tarjeta).click();
   await expect(page.getByText("Condiciones actualizadas")).toBeVisible();
 
   const guardado = await leer(tokenAdmin);
@@ -189,7 +193,7 @@ test("medios de pago: tarjetas en Sí con Visa y cheques en No se guardan y sigu
   expect("financiaCasa" in guardado).toBe(false);
 
   await page.reload();
-  const recargada = await abrirConfiguracion(page, tokenAdmin);
+  const recargada = await abrirConfiguracion(page, tokenAdmin, "Medios de pago");
   await expect(recargada.getByLabel("¿Acepta tarjetas?")).toHaveValue("si");
   await expect(recargada.getByText("Visa", { exact: true })).toBeVisible();
   await expect(recargada.getByLabel("¿Acepta cheques?")).toHaveValue("no");
@@ -198,7 +202,7 @@ test("medios de pago: tarjetas en Sí con Visa y cheques en No se guardan y sigu
 
 test("medios de pago: efectivo, transferencia y dólares se guardan con Sí, No y Sin definir, sin lista", async ({ page }) => {
   await preparar();
-  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin, "Medios de pago");
 
   const preguntas = ["¿Acepta efectivo?", "¿Acepta transferencia?", "¿Acepta dólares?"];
   for (const pregunta of preguntas) {
@@ -214,7 +218,7 @@ test("medios de pago: efectivo, transferencia y dólares se guardan con Sí, No 
   await tarjeta.getByLabel("¿Acepta efectivo?").selectOption({ label: "Sí" });
   await tarjeta.getByLabel("¿Acepta transferencia?").selectOption({ label: "No" });
   await tarjeta.getByLabel("¿Acepta dólares?").selectOption({ label: "Sin definir" });
-  await tarjeta.getByRole("button", { name: "Guardar condiciones" }).click();
+  await botonGuardar(tarjeta).click();
   await expect(page.getByText("Condiciones actualizadas")).toBeVisible();
 
   const guardado = await leer(tokenAdmin);
@@ -223,7 +227,7 @@ test("medios de pago: efectivo, transferencia y dólares se guardan con Sí, No 
   expect(guardado.aceptaDolares).toBe(null);
 
   await page.reload();
-  const recargada = await abrirConfiguracion(page, tokenAdmin);
+  const recargada = await abrirConfiguracion(page, tokenAdmin, "Medios de pago");
   await expect(recargada.getByLabel("¿Acepta efectivo?")).toHaveValue("si");
   await expect(recargada.getByLabel("¿Acepta transferencia?")).toHaveValue("no");
   await expect(recargada.getByLabel("¿Acepta dólares?")).toHaveValue("sin_definir");
@@ -233,7 +237,7 @@ test("medios de pago: efectivo, transferencia y dólares se guardan con Sí, No 
 test("un banco repetido o un nombre vacío muestran el error y no mandan ningún PUT", async ({ page }) => {
   await preparar({ trabajaBancos: true, bancos: ["Galicia"] });
   const puts = contarPut(page);
-  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin, "Financiación");
   const agregar = tarjeta.getByRole("button", { name: "Agregar banco" });
 
   await tarjeta.getByLabel("Agregar banco").fill("galicia");
@@ -250,7 +254,7 @@ test("un banco repetido o un nombre vacío muestran el error y no mandan ningún
 
 test("garantía: con Sí aparece el detalle, con No la respuesta del bot y con Sin definir ningún campo", async ({ page }) => {
   await preparar();
-  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin, "Garantía y usados");
   const garantia = tarjeta.getByLabel("¿Da garantía propia?");
   const detalle = tarjeta.getByLabel("Detalle de la garantía");
   const respuesta = tarjeta.getByLabel("Qué responde el bot si preguntan por la garantía");
@@ -281,17 +285,17 @@ test("garantía: con Sí aparece el detalle, con No la respuesta del bot y con S
 
 test("garantía en No: la respuesta del bot se guarda y sigue al recargar", async ({ page }) => {
   await preparar();
-  const tarjeta = await abrirConfiguracion(page, tokenAdmin);
+  const tarjeta = await abrirConfiguracion(page, tokenAdmin, "Garantía y usados");
   const texto = "Podés traer a tu mecánico de confianza para que revise el auto.";
 
   await tarjeta.getByLabel("¿Da garantía propia?").selectOption({ label: "No" });
   await tarjeta.getByLabel("Qué responde el bot si preguntan por la garantía").fill(texto);
-  await tarjeta.getByRole("button", { name: "Guardar condiciones" }).click();
+  await botonGuardar(tarjeta).click();
   await expect(page.getByText("Condiciones actualizadas")).toBeVisible();
   expect((await leer(tokenAdmin)).garantiaDetalle).toBe(texto);
 
   await page.reload();
-  const recargada = await abrirConfiguracion(page, tokenAdmin);
+  const recargada = await abrirConfiguracion(page, tokenAdmin, "Garantía y usados");
   await expect(recargada.getByLabel("¿Da garantía propia?")).toHaveValue("no");
   await expect(recargada.getByLabel("Qué responde el bot si preguntan por la garantía")).toHaveValue(texto);
 });

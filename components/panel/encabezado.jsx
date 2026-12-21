@@ -21,7 +21,7 @@ const titulos = {
 };
 
 // Secciones sin lista que filtrar: el buscador no tendría sobre qué actuar.
-const SIN_BUSCADOR = ["resumen", "tramites"];
+const SIN_BUSCADOR = ["resumen", "tramites", "configuracion"];
 
 export function Encabezado({ seccion, busqueda, onBusqueda, onActualizar, cargando, usuario, onAbrirMenu }) {
   const info = titulos[seccion] ?? { titulo: "Panel", sub: "" };

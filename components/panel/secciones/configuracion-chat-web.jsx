@@ -1,9 +1,7 @@
 "use client";
 
-import { MessageSquareShare } from "lucide-react";
-import { CabeceraTarjeta } from "./configuracion-ui";
+import { ErrorDeCarga } from "./configuracion-ui";
 import { Card, CardContent } from "@/components/interfaz/tarjeta";
-import { Boton } from "@/components/interfaz/boton";
 import { Label } from "@/components/interfaz/etiqueta";
 import { Switch } from "@/components/interfaz/interruptor";
 import { Alert, AlertDescription } from "@/components/interfaz/alerta";
@@ -28,8 +26,7 @@ function Fila({ id, titulo, texto, checked, disabled, ocupado, onCambio }) {
 
 // Los dos interruptores del chat web (solo admin), con su estado en `tema`.
 export function TarjetaChatWeb({ tema }) {
-  const { config, errorCarga, reintentar, guardando, cambiarTunel, cambiarWhatsappSoloBot } = tema;
-  const error = tema.error ?? errorCarga;
+  const { config, errorCarga, reintentar, guardando, error, cambiarTunel, cambiarWhatsappSoloBot } = tema;
 
   const sinTunel = config ? !config.tunelDisponible && !config.chatWebActivo : false;
   const textoTunel = sinTunel
@@ -40,11 +37,6 @@ export function TarjetaChatWeb({ tema }) {
 
   return (
     <Card>
-      <CabeceraTarjeta
-        icon={MessageSquareShare}
-        titulo="Chat web"
-        descripcion="Pasar la charla de los clientes nuevos de WhatsApp a un chat web."
-      />
       <CardContent className="space-y-4">
         <Fila
           id="cfg-chat-web"
@@ -64,16 +56,10 @@ export function TarjetaChatWeb({ tema }) {
           ocupado={guardando}
           onCambio={cambiarWhatsappSoloBot}
         />
+        {errorCarga && !config && <ErrorDeCarga mensaje={errorCarga} onReintentar={reintentar} />}
         {error && (
           <Alert variant="destructive">
-            <AlertDescription className="flex items-center justify-between gap-3">
-              <span>{error}</span>
-              {errorCarga && !config && (
-                <Boton type="button" variant="outline" size="sm" onClick={reintentar}>
-                  Reintentar
-                </Boton>
-              )}
-            </AlertDescription>
+            <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
       </CardContent>

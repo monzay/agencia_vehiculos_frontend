@@ -1,35 +1,20 @@
-import { CardHeader, CardTitle, CardDescription } from "@/components/interfaz/tarjeta";
+import { Alert, AlertDescription } from "@/components/interfaz/alerta";
+import { Boton } from "@/components/interfaz/boton";
 
-// Piezas compartidas por las tarjetas de Configuración, para que todas respeten
-// el mismo estilo minimalista del dashboard (encabezados de texto, sin adornos).
+export const ID_FORMULARIO = "configuracion-formulario";
+export const ID_TITULO_PARTE = "configuracion-titulo-parte";
+export const idDelIndice = (parte) => `configuracion-indice-${parte}`;
 
-// Bloque de grupo: título + bajada al estilo de las secciones del panel
-// (mismo tratamiento que los `h3` del Resumen), con las tarjetas debajo.
-export function GrupoConfig({ titulo, descripcion, children }) {
+// Error de una carga propia de la parte: dice qué pasó y deja volver a pedir los datos.
+export function ErrorDeCarga({ mensaje, onReintentar }) {
   return (
-    <section className="space-y-4">
-      <div className="px-1">
-        <h3 className="text-sm font-semibold text-foreground tracking-tight">{titulo}</h3>
-        {descripcion && <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{descripcion}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-// Cabecera de tarjeta liviana: ícono sutil en línea con el título (sin el chip
-// relleno), descripción debajo y un lugar opcional para una acción a la derecha.
-export function CabeceraTarjeta({ icon: Icon, titulo, descripcion, accion, iconClassName }) {
-  return (
-    <CardHeader>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {Icon && <Icon className={`w-4 h-4 shrink-0 ${iconClassName || "text-muted-foreground"}`} />}
-          <CardTitle className="text-base truncate">{titulo}</CardTitle>
-        </div>
-        {accion}
-      </div>
-      {descripcion && <CardDescription className="leading-relaxed">{descripcion}</CardDescription>}
-    </CardHeader>
+    <Alert variant="destructive">
+      <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+        <span>{mensaje}</span>
+        <Boton type="button" variant="outline" size="sm" onClick={onReintentar}>
+          Reintentar
+        </Boton>
+      </AlertDescription>
+    </Alert>
   );
 }

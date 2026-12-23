@@ -27,7 +27,6 @@ const tramiteNuevo = (nombre) => async (page) => {
 };
 
 export const CASOS = [
-  { nombre: "importar lista", abrir: async (p) => { await irASeccion(p, "Vehículos"); await clic(p.getByRole("button", { name: "Importar lista" })); } },
   { nombre: "eliminar vehículo", abrir: async (p) => { await irASeccion(p, "Vehículos"); await clic(visible(p, 'button[title*="liminar"]')); } },
   { nombre: "detalle del vehículo", abrir: async (p) => { await irASeccion(p, "Vehículos"); await clic(visible(p, '[title="Ver detalle del vehículo"]')); } },
   { nombre: "asesor nuevo", abrir: async (p) => { await irASeccion(p, "Asesores"); await clic(p.getByRole("button", { name: /Nuevo asesor|Agregar/ }).first()); } },

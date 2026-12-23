@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Car, Plus, Pencil, X, Loader2, BadgePercent, Gift, Upload, Image as ImageIcon, RotateCcw, Handshake, BookmarkCheck, ListPlus } from "lucide-react";
+import { Car, Plus, Pencil, X, Loader2, BadgePercent, Gift, Upload, Image as ImageIcon, RotateCcw, Handshake, BookmarkCheck } from "lucide-react";
 import {
   crearVehiculo,
   actualizarVehiculo,
@@ -12,7 +12,6 @@ import { Modal, ModalPie } from "../ui/modal";
 import { numerarVehiculos } from "@/lib/vehiculos";
 import { fechaCorta } from "./senas/formato";
 import { Campo, CampoNumero } from "../ui/campo";
-import { ImportarLista } from "./vehiculos/importar-lista";
 import { QrVehiculo } from "../qr-vehiculo";
 import { EliminarVehiculo } from "./vehiculos/eliminar-vehiculo";
 import { DatosTecnicos } from "./vehiculos/datos-tecnicos";
@@ -78,7 +77,6 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
   const [detalle, setDetalle] = useState(null); // vehículo abierto en el modal de detalle
   const [subiendoPrincipal, setSubiendoPrincipal] = useState(false);
   const [subiendoGaleria, setSubiendoGaleria] = useState(false);
-  const [importando, setImportando] = useState(false); // modal "Importar lista"
 
   // Solo el stock que sigue a la venta. Vender (y deshacer una venta) se hace
   // en el legajo del trámite, en Documentos: acá no hay vendidos.
@@ -400,20 +398,12 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <p className="text-sm text-muted-foreground">{`${origen.length} en el catálogo`}</p>
         {esAdmin && (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setImportando(true)}
-              className="inline-flex items-center gap-2 h-9 px-4 rounded-lg border border-border text-sm font-medium text-foreground hover:border-accent/50 transition-colors"
-            >
-              <ListPlus className="w-4 h-4" /> Importar lista
-            </button>
-            <button
-              onClick={abrirAlta}
-              className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-accent text-accent-foreground text-sm font-medium hover:opacity-90 transition-opacity"
-            >
-              <Plus className="w-4 h-4" /> Nuevo vehículo
-            </button>
-          </div>
+          <button
+            onClick={abrirAlta}
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-accent text-accent-foreground text-sm font-medium hover:opacity-90 transition-opacity"
+          >
+            <Plus className="w-4 h-4" /> Nuevo vehículo
+          </button>
         )}
       </div>
 
@@ -814,8 +804,6 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
           </ModalPie>
         </Modal>
       )}
-
-      {importando && <ImportarLista onCerrar={() => setImportando(false)} onImportado={onRecargar} />}
     </div>
   );
 }

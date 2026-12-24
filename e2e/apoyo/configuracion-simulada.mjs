@@ -60,6 +60,7 @@ const datosIniciales = () => ({
   config: { reparticion_equitativa: true },
   asesores: [{ ...ASESOR }],
   condicionesFalla: false, // mientras sea true, GET /api/condiciones-venta responde 500
+  condicionesEspera: null, // una promesa: el GET de condiciones no responde hasta que se resuelva
   fallaAlGuardar: [], // claves de lo que falla al guardar: "ubicacion", "horarios", "condiciones"
 });
 
@@ -77,7 +78,10 @@ function rutasSimuladas(datos) {
     "PUT /api/ubicacion": guardando("ubicacion", (cuerpo) => (datos.ubicacion = { ...datos.ubicacion, ...cuerpo })),
     "GET /api/horarios": () => exito(datos.horarios),
     "PUT /api/horarios": guardando("horarios", (cuerpo) => (datos.horarios = cuerpo.dias)),
-    "GET /api/condiciones-venta": () => (datos.condicionesFalla ? falla(500, "Falla simulada de las condiciones.") : exito(datos.condiciones)),
+    "GET /api/condiciones-venta": async () => {
+      await datos.condicionesEspera;
+      return datos.condicionesFalla ? falla(500, "Falla simulada de las condiciones.") : exito(datos.condiciones);
+    },
     "PUT /api/condiciones-venta": guardando("condiciones", (cuerpo) => (datos.condiciones = cuerpo)),
     "GET /api/privacidad": () => exito(datos.privacidad),
     "GET /api/chat-web/config": () => exito(datos.chatWeb),
@@ -97,14 +101,14 @@ export async function prepararConfiguracion(page) {
   const envios = [];
   const rutas = rutasSimuladas(datos);
 
-  await page.route("**/api/**", (ruta) => {
+  await page.route("**/api/**", async (ruta) => {
     const pedido = ruta.request();
     const metodo = pedido.method();
     const manejador = rutas[`${metodo} ${new URL(pedido.url()).pathname}`];
     if (!manejador) return ruta.fallback();
     const cuerpo = metodo === "GET" ? undefined : pedido.postDataJSON();
     if (metodo !== "GET") envios.push({ metodo, ruta: new URL(pedido.url()).pathname, cuerpo });
-    const { status, cuerpo: respuesta } = manejador({ cuerpo });
+    const { status, cuerpo: respuesta } = await manejador({ cuerpo });
     return ruta.fulfill({ status, json: respuesta, headers: CORS });
   });
 
@@ -114,3 +118,8 @@ export async function prepararConfiguracion(page) {
 export async function abrirConfiguracion(page) {
   await irASeccion(page, "Configuración");
 }
+
+// Una pregunta de opciones: un grupo de radios con la pregunta como nombre.
+export const grupoDeOpciones = (region, pregunta) => region.getByRole("radiogroup", { name: pregunta });
+export const opcionDe = (region, pregunta, opcion) => grupoDeOpciones(region, pregunta).getByRole("radio", { name: opcion, exact: true });
+export const elegirOpcion = (region, pregunta, opcion) => opcionDe(region, pregunta, opcion).click();

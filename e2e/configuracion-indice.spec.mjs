@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { prepararConfiguracion, abrirConfiguracion } from "./apoyo/configuracion-simulada.mjs";
+import { prepararConfiguracion, abrirConfiguracion, elegirOpcion, opcionDe } from "./apoyo/configuracion-simulada.mjs";
 
 // Configuración: el índice, una parte a la vez y la barra de guardar. La API se simula con
 // estado (ver apoyo/configuracion-simulada.mjs): no se lee ni se escribe la base.
@@ -12,6 +12,25 @@ const GRUPOS = [
 ];
 const PARTES = GRUPOS.flatMap((g) => g.partes);
 const DIRECCION_NUEVA = "Calle Nueva 123, Jujuy";
+
+// El nombre más largo que admite la API (80), sin espacios: es el peor caso para el ancho.
+const NOMBRE_LARGO = "Cooperativa".repeat(8).slice(0, 80);
+const LISTAS_ABIERTAS = {
+  trabajaBancos: true, bancos: ["Galicia", "Macro", "Santander", NOMBRE_LARGO],
+  trabajaFinancieras: true, financieras: ["Credicuotas", "Decreditos", NOMBRE_LARGO],
+  tiposCuota: "fija_y_uva",
+  garantia: true, garantiaDetalle: "3 meses de motor y caja",
+  recibeUsados: true, usadosDetalle: "autos y camionetas; motos no",
+  aceptaTarjetas: true, tarjetas: ["Visa", "Mastercard", "Naranja", NOMBRE_LARGO],
+  aceptaCheques: true, cheques: ["Al día", "Diferidos", NOMBRE_LARGO],
+};
+
+// Lo que tiene que estar a la vista en cada parte antes de medir el ancho.
+const A_LA_VISTA = {
+  "Financiación": (region) => [region.getByText(NOMBRE_LARGO).first(), region.getByText(NOMBRE_LARGO).nth(1)],
+  "Medios de pago": (region) => [region.getByText(NOMBRE_LARGO).first(), region.getByText(NOMBRE_LARGO).nth(1)],
+  "Garantía y usados": (region) => [region.getByLabel("Detalle de la garantía"), region.getByLabel("Detalle de los usados")],
+};
 
 const indice = (page) => page.getByRole("navigation", { name: "Secciones de Configuración" });
 const itemDelIndice = (page, parte) => indice(page).getByRole("button", { name: new RegExp(`^${parte}`) });
@@ -59,17 +78,33 @@ test.describe("en la computadora", () => {
     const region = await elegir(page, "Financiación");
     await expect(region.getByRole("alert")).toContainText("Falla simulada de las condiciones.");
     await expect(guardar(region)).toBeDisabled();
-    await expect(region.getByLabel("¿Trabaja con bancos?")).toHaveCount(0);
+    await expect(region.getByRole("radiogroup", { name: "¿Trabaja con bancos?" })).toHaveCount(0);
 
-    // Falla otra vez: vuelve el error.
+    // Reintentar pide de nuevo: la API responde otra vez y vuelve el error.
+    const pedidos = [];
+    page.on("request", (r) => r.method() === "GET" && r.url().endsWith("/api/condiciones-venta") && pedidos.push(r.url()));
+    const otraRespuesta = page.waitForResponse((r) => r.url().endsWith("/api/condiciones-venta") && r.request().method() === "GET");
     await region.getByRole("button", { name: "Reintentar" }).click();
+    expect((await otraRespuesta).status()).toBe(500);
+    expect(pedidos).toHaveLength(1);
     await expect(region.getByRole("alert")).toContainText("Falla simulada de las condiciones.");
 
-    // Ahora carga: el error desaparece y se ven los datos.
+    // Mientras la respuesta tarda, el índice dice que está cargando y no se puede guardar.
+    let soltar;
     datos.condicionesFalla = false;
+    datos.condicionesEspera = new Promise((resolver) => (soltar = resolver));
     await region.getByRole("button", { name: "Reintentar" }).click();
-    await expect(region.getByLabel("¿Trabaja con bancos?")).toBeVisible();
+    await expect(itemDelIndice(page, "Financiación")).toContainText("Cargando…");
     await expect(region.getByRole("alert")).toHaveCount(0);
+    await expect(guardar(region)).toBeDisabled();
+    for (const opcion of ["Sí", "No", "Sin definir"]) {
+      await expect(opcionDe(region, "¿Trabaja con bancos?", opcion)).toBeDisabled();
+    }
+
+    // Ahora carga: se ven los datos.
+    soltar();
+    await expect(region.getByRole("radiogroup", { name: "¿Trabaja con bancos?" })).toBeVisible();
+    await expect(itemDelIndice(page, "Financiación")).not.toContainText("Cargando");
     await expect(itemDelIndice(page, "Financiación")).not.toContainText("No se pudo cargar");
   });
 
@@ -109,7 +144,7 @@ test.describe("en la computadora", () => {
     const { envios } = await entrar(page);
 
     const financiacion = await elegir(page, "Financiación");
-    await financiacion.getByLabel("¿Trabaja con bancos?").selectOption({ label: "Sí" });
+    await elegirOpcion(financiacion, "¿Trabaja con bancos?", "Sí");
     await financiacion.getByLabel("Agregar banco").fill("Galicia");
     await financiacion.getByRole("button", { name: "Agregar banco" }).click();
     await expect(financiacion.getByText("Galicia", { exact: true })).toBeVisible();
@@ -119,9 +154,9 @@ test.describe("en la computadora", () => {
     await expect(medios.getByText("Todo guardado")).toHaveCount(0);
     await expect(medios.getByText("También hay cambios en Financiación")).toBeVisible();
     await expect(guardar(medios)).toBeEnabled();
-    await expect(medios.getByLabel("¿Trabaja con bancos?")).toHaveCount(0); // los campos de cada parte, en su parte
+    await expect(medios.getByRole("radiogroup", { name: "¿Trabaja con bancos?" })).toHaveCount(0); // los campos de cada parte, en su parte
 
-    await medios.getByLabel("¿Acepta efectivo?").selectOption({ label: "No" });
+    await elegirOpcion(medios, "¿Acepta efectivo?", "No");
     await guardar(medios).click();
     await expect(medios.getByText("Todo guardado")).toBeVisible();
 
@@ -129,6 +164,45 @@ test.describe("en la computadora", () => {
     expect(envios[0]).toMatchObject({ metodo: "PUT", ruta: "/api/condiciones-venta" });
     expect(Object.keys(envios[0].cuerpo)).toHaveLength(16);
     expect(envios[0].cuerpo).toMatchObject({ trabajaBancos: true, bancos: ["Galicia"], aceptaEfectivo: false });
+  });
+
+  test("copiar el lunes deja cambios sin guardar y no manda nada", async ({ page }) => {
+    const { envios } = await entrar(page);
+    const region = await elegir(page, "Horarios de atención");
+    await region.getByRole("button", { name: "Sacar el corte Lunes" }).click();
+    await region.getByLabel("Cierre Lunes", { exact: true }).fill("20:00");
+    await region.getByRole("button", { name: "Copiar el lunes a martes–viernes" }).click();
+
+    await expect(region.getByText("Cambios sin guardar")).toBeVisible();
+    for (const dia of ["Martes", "Miércoles", "Jueves", "Viernes"]) {
+      await expect(region.getByLabel(`Cierre ${dia}`, { exact: true })).toHaveValue("20:00");
+      await expect(region.getByRole("button", { name: `Agregar corte ${dia}` })).toBeVisible();
+    }
+    await expect(region.getByLabel("Cierre Sábado", { exact: true })).toHaveValue("13:00");
+    expect(envios).toEqual([]);
+
+    await guardar(region).click();
+    await expect(region.getByText("Todo guardado")).toBeVisible();
+    expect(envios).toHaveLength(1);
+    expect(envios[0].cuerpo.dias.find((d) => d.dia === 3)).toMatchObject({ abierto: true, cierre: "20:00", apertura_2: null, cierre_2: null });
+  });
+
+  test("agregar y sacar el corte parten y juntan el día", async ({ page }) => {
+    await entrar(page);
+    const region = await elegir(page, "Horarios de atención");
+    const agregar = region.getByRole("button", { name: "Agregar corte Sábado" });
+    const sacar = region.getByRole("button", { name: "Sacar el corte Sábado" });
+    await expect(region.getByRole("switch", { name: "Sábado abierto" })).toBeChecked();
+
+    await agregar.click();
+    await expect(sacar).toBeFocused();
+    await expect(region.getByLabel("Cierre Sábado", { exact: true })).toHaveValue("13:00");
+    await expect(region.getByLabel("Apertura tarde Sábado")).toHaveValue("16:00");
+
+    await sacar.click();
+    await expect(agregar).toBeFocused();
+    await expect(region.getByLabel("Apertura tarde Sábado")).toHaveCount(0);
+    await expect(region.getByText(/cortado/i)).toHaveCount(0);
   });
 
   test("cambiar de parte conserva lo escrito y el índice lo marca", async ({ page }) => {
@@ -195,17 +269,41 @@ test.describe("en el teléfono", () => {
     const region = await elegir(page, "Financiación");
     await expect(indice(page)).toBeHidden();
     await expect(titulo(page, "Financiación")).toBeFocused();
-    await expect(region.getByLabel("¿Trabaja con bancos?")).toBeVisible();
+    await expect(region.getByRole("radiogroup", { name: "¿Trabaja con bancos?" })).toBeVisible();
 
     await page.getByRole("button", { name: "Volver a Configuración" }).click();
     await expect(indice(page)).toBeVisible();
     await expect(region).toBeHidden();
     await expect(itemDelIndice(page, "Financiación")).toBeFocused();
   });
+
+  test("en el teléfono: el campo para agregar ocupa el ancho y las opciones miden 40 px o más", async ({ page }) => {
+    const { datos } = await prepararConfiguracion(page);
+    datos.condiciones = { ...datos.condiciones, trabajaBancos: true, bancos: ["Galicia"] };
+    await abrirConfiguracion(page);
+    const region = await elegir(page, "Financiación");
+    const campo = region.getByLabel("Agregar banco");
+    await expect(campo).toBeVisible();
+
+    const cajaRegion = await region.boundingBox();
+    const cajaCampo = await campo.boundingBox();
+    const cajaBoton = await region.getByRole("button", { name: "Agregar banco" }).boundingBox();
+    expect(cajaCampo.width, "ancho del campo contra el de la parte").toBeGreaterThanOrEqual(cajaRegion.width * 0.9);
+    expect(cajaCampo.width, "el campo no se sale de la parte").toBeLessThanOrEqual(cajaRegion.width);
+    expect(cajaBoton.y, "el botón va debajo del campo").toBeGreaterThanOrEqual(cajaCampo.y + cajaCampo.height);
+
+    const opciones = region.getByRole("radio");
+    await expect(opciones).toHaveCount(10); // bancos 3, financieras 3, tipos de cuota 4
+    for (const opcion of await opciones.all()) {
+      const { height } = await opcion.boundingBox();
+      expect(height, `alto de "${await opcion.textContent()}"`).toBeGreaterThanOrEqual(40);
+    }
+  });
 });
 
 test("ninguna parte desborda a lo ancho en 320, 390, 1024 y 1440", async ({ page }) => {
-  await prepararConfiguracion(page);
+  const { datos } = await prepararConfiguracion(page);
+  datos.condiciones = { ...datos.condiciones, ...LISTAS_ABIERTAS };
   const hayDesborde = () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 
   for (const ancho of [320, 390, 1024, 1440]) {
@@ -213,8 +311,12 @@ test("ninguna parte desborda a lo ancho en 320, 390, 1024 y 1440", async ({ page
     await abrirConfiguracion(page);
     await expect(indice(page)).toBeVisible();
     for (const parte of PARTES) {
-      await elegir(page, parte);
+      const region = await elegir(page, parte);
+      for (const elemento of A_LA_VISTA[parte]?.(region) ?? []) await expect(elemento).toBeVisible();
       expect(await hayDesborde(), `${parte} a ${ancho} px`).toBe(false);
+      // El panel recorta lo que sobra a lo ancho (overflow-x-clip), así que la página no alcanza: se mide su <main>.
+      const sobra = await region.evaluate((r) => r.closest("main").scrollWidth - r.closest("main").clientWidth);
+      expect(sobra, `px que se salen de ${parte} a ${ancho} px`).toBeLessThanOrEqual(0);
       const volver = page.getByRole("button", { name: "Volver a Configuración" });
       if (await volver.isVisible()) await volver.click();
     }

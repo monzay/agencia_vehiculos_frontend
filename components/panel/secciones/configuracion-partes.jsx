@@ -14,7 +14,7 @@ const etiquetaDe = (id) => PARTES.find((parte) => parte.id === id).etiqueta;
 export const DESCRIPCIONES = {
   ubicacion: "El bot la manda sola al terminar una consulta de vehículo o de venta.",
   horarios:
-    "El bot los usa para responder si la agencia está abierta. Apagá el día para marcarlo cerrado; si cierra al mediodía, activá Cortado para cargar la segunda franja.",
+    "El bot los usa para responder si la agencia está abierta. Apagá el día para marcarlo cerrado; si cierra al mediodía, tocá Agregar corte para cargar la segunda franja.",
   financiacion: "Con quién financia la agencia y con qué cuota. El bot lo usa para responder a los clientes.",
   medios: "Lo que el bot dice que la agencia acepta como forma de pago.",
   garantia: "La garantía de los usados y si la agencia recibe usados como parte de pago.",

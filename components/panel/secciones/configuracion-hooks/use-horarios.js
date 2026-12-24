@@ -1,5 +1,5 @@
 import { guardarHorarios } from "@/lib/api";
-import { aFormulario, aPayload, apagarCortado, prenderCortado, validarHorarios } from "@/lib/horarios";
+import { aFormulario, aPayload, apagarCortado, copiarLunes, prenderCortado, validarHorarios } from "@/lib/horarios";
 import { useBorrador } from "./use-borrador";
 import { useGuardado } from "./use-guardado";
 
@@ -19,6 +19,11 @@ export function useHorarios(horarios, onHorarios) {
     quitarOk();
   };
 
+  const copiarElLunes = () => {
+    cambiar(copiarLunes);
+    quitarOk();
+  };
+
   const descartar = () => {
     volver();
     reiniciar();
@@ -35,5 +40,5 @@ export function useHorarios(horarios, onHorarios) {
       },
     });
 
-  return { mapa, cambiarCampo, cambiarCortado, sucio, guardando, error, ok, guardar, descartar };
+  return { mapa, cambiarCampo, cambiarCortado, copiarElLunes, sucio, guardando, error, ok, guardar, descartar };
 }

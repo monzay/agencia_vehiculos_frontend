@@ -1,10 +1,11 @@
 "use client";
 
-import { CLASE_INTERRUPTOR, ID_FORMULARIO } from "./configuracion-ui";
+import { CLASE_CAMPO, CLASE_INTERRUPTOR, ID_FORMULARIO } from "./configuracion-ui";
 import { Boton } from "@/components/interfaz/boton";
 import { Input } from "@/components/interfaz/entrada";
 import { Switch } from "@/components/interfaz/interruptor";
 import { ORDEN } from "@/lib/horarios";
+import { cn } from "@/lib/utilidades";
 
 // Las dos horas de una franja. `tramo` distingue los nombres accesibles de la segunda ("tarde ").
 function Franja({ nombre, tramo = "", desde, hasta, onDesde, onHasta, disabled }) {
@@ -23,7 +24,7 @@ function Franja({ nombre, tramo = "", desde, hasta, onDesde, onHasta, disabled }
             value={valor}
             onChange={(e) => onCambio(e.target.value)}
             disabled={disabled}
-            className="w-26 px-2 scheme-dark max-sm:h-11 max-sm:w-28"
+            className={cn(CLASE_CAMPO, "w-26 px-2 scheme-dark max-sm:h-11 max-sm:w-28")}
           />
         </div>
       ))}

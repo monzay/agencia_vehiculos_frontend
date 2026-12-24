@@ -9,6 +9,12 @@ export const idDelIndice = (parte) => `configuracion-indice-${parte}`;
 export const CLASE_INTERRUPTOR =
   "data-[state=checked]:bg-success data-[state=unchecked]:bg-foreground/20 [&>span[data-state=unchecked]]:bg-foreground";
 
+// Fila de un interruptor: el texto a la izquierda y un filo entre una y otra.
+export const CLASE_FILA = "flex items-center justify-between gap-4 border-t border-border py-3";
+
+// Campos con relleno, como los demás formularios del panel. El foco lo siguen marcando las clases de cada campo.
+export const CLASE_CAMPO = "border-border bg-input";
+
 // Error de una carga propia de la parte: dice qué pasó y deja volver a pedir los datos.
 export function ErrorDeCarga({ mensaje, onReintentar }) {
   return (

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { aOpcion, deOpcion, validarNombreNuevo } from "@/lib/condiciones-venta";
-import { ErrorDeCarga, ID_FORMULARIO } from "./configuracion-ui";
+import { CLASE_CAMPO, ErrorDeCarga, ID_FORMULARIO } from "./configuracion-ui";
 import { PreguntaOpciones, SIN_DEFINIR } from "./configuracion-opciones";
 import { CLASE_INPUT } from "../ui/campo";
 import { cn } from "@/lib/utilidades";
@@ -61,14 +61,14 @@ function ListaNombres({ id, singular, ejemplo, nombres, onCambio, onError }) {
           ))}
         </ul>
       )}
-      <div className="flex min-w-0 basis-full flex-col gap-2 sm:max-w-sm sm:flex-1 sm:basis-64 sm:flex-row">
+      <div className="flex min-w-0 basis-full flex-col gap-2 sm:basis-96 sm:flex-row">
         <Label htmlFor={id} className="sr-only">
           {`Agregar ${singular}`}
         </Label>
         <Input
           id={id}
           value={nuevo}
-          className="max-sm:h-11 sm:flex-1"
+          className={cn(CLASE_CAMPO, "max-sm:h-11 sm:flex-1")}
           placeholder={ejemplo}
           onChange={(e) => setNuevo(e.target.value)}
           onKeyDown={(e) => {
@@ -91,7 +91,7 @@ function CampoDetalle({ id, etiqueta, ejemplo, valor, onCambio }) {
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>{etiqueta}</Label>
-      <Input id={id} value={valor ?? ""} placeholder={ejemplo} maxLength={200} onChange={(e) => onCambio(e.target.value)} />
+      <Input className={CLASE_CAMPO} id={id} value={valor ?? ""} placeholder={ejemplo} maxLength={200} onChange={(e) => onCambio(e.target.value)} />
     </div>
   );
 }
@@ -108,7 +108,7 @@ function CampoRespuestaGarantia({ valor, onCambio, ayudaId }) {
         placeholder="Antes de decidir podés traer a tu mecánico de confianza para que lo revise."
         aria-describedby={ayudaId}
         onChange={(e) => onCambio(e.target.value)}
-        className={cn(CLASE_INPUT, "py-2")}
+        className={cn(CLASE_INPUT, CLASE_CAMPO, "py-2")}
       />
     </div>
   );

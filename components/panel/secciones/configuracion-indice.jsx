@@ -33,12 +33,13 @@ function ItemDelIndice({ parte, linea, elegida, onElegir }) {
   );
 }
 
-// El índice de Configuración. Desde 1024 px queda fijo al bajar la página.
+// El índice de Configuración. Desde 1024 px es una columna del encabezado al pie, fija al bajar la página.
+// Los márgenes negativos anulan el relleno de <main>; pl-1 deja lugar al anillo de foco.
 export function IndiceConfiguracion({ lineas, elegida, onElegir, className }) {
   return (
     <nav
       aria-label="Secciones de Configuración"
-      className={cn("space-y-5 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:pr-1", className)}
+      className={cn("space-y-5 lg:sticky lg:top-16 lg:-my-6 lg:-ml-4 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:border-r lg:border-border lg:py-6 lg:pl-1 lg:pr-3", className)}
     >
       {GRUPOS.map((grupo) => (
         <div key={grupo.id} role="group" aria-labelledby={`configuracion-grupo-${grupo.id}`}>

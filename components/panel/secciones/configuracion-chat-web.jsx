@@ -1,10 +1,10 @@
 "use client";
 
-import { ErrorDeCarga } from "./configuracion-ui";
-import { Card, CardContent } from "@/components/interfaz/tarjeta";
+import { CLASE_FILA, CLASE_INTERRUPTOR, ErrorDeCarga } from "./configuracion-ui";
 import { Label } from "@/components/interfaz/etiqueta";
 import { Switch } from "@/components/interfaz/interruptor";
 import { Alert, AlertDescription } from "@/components/interfaz/alerta";
+import { cn } from "@/lib/utilidades";
 
 const TEXTO_SIN_TUNEL = "Falta configurar CHAT_WEB_SECRETO y CHAT_WEB_URL en el servidor";
 
@@ -14,12 +14,12 @@ const fechaCorta = (iso) =>
 function Fila({ id, titulo, texto, checked, disabled, ocupado, onCambio }) {
   const idTexto = `${id}-descripcion`;
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-secondary/40 p-4">
+    <div className={cn(CLASE_FILA, "first:border-t-0 first:pt-0")}>
       <div className="space-y-1 min-w-0">
-        <Label htmlFor={id}>{titulo}</Label>
+        <Label htmlFor={id} className="leading-snug">{titulo}</Label>
         <p id={idTexto} className="text-xs text-muted-foreground leading-relaxed">{texto}</p>
       </div>
-      <Switch id={id} checked={checked} disabled={disabled} aria-busy={ocupado} aria-describedby={idTexto} onCheckedChange={onCambio} />
+      <Switch id={id} className={CLASE_INTERRUPTOR} checked={checked} disabled={disabled} aria-busy={ocupado} aria-describedby={idTexto} onCheckedChange={onCambio} />
     </div>
   );
 }
@@ -36,33 +36,33 @@ export function TarjetaChatWeb({ tema }) {
       : "Apagado: José contesta todo por WhatsApp.";
 
   return (
-    <Card>
-      <CardContent className="space-y-4">
-        <Fila
-          id="cfg-chat-web"
-          titulo="Chat web (túnel)"
-          texto={textoTunel}
-          checked={Boolean(config?.chatWebActivo)}
-          disabled={!config || sinTunel}
-          ocupado={guardando}
-          onCambio={cambiarTunel}
-        />
-        <Fila
-          id="cfg-whatsapp-solo-bot"
-          titulo="Los asesores no mandan por WhatsApp"
-          texto="Prendido: solo el admin puede responder por WhatsApp desde el panel; los asesores responden por la web. José y los avisos automáticos no cambian."
-          checked={Boolean(config?.whatsappSoloBot)}
-          disabled={!config}
-          ocupado={guardando}
-          onCambio={cambiarWhatsappSoloBot}
-        />
+    <div>
+      <Fila
+        id="cfg-chat-web"
+        titulo="Chat web (túnel)"
+        texto={textoTunel}
+        checked={Boolean(config?.chatWebActivo)}
+        disabled={!config || sinTunel}
+        ocupado={guardando}
+        onCambio={cambiarTunel}
+      />
+      <Fila
+        id="cfg-whatsapp-solo-bot"
+        titulo="Los asesores no mandan por WhatsApp"
+        texto="Prendido: solo el admin puede responder por WhatsApp desde el panel; los asesores responden por la web. José y los avisos automáticos no cambian."
+        checked={Boolean(config?.whatsappSoloBot)}
+        disabled={!config}
+        ocupado={guardando}
+        onCambio={cambiarWhatsappSoloBot}
+      />
+      <div className="mt-3 space-y-3 empty:hidden">
         {errorCarga && !config && <ErrorDeCarga mensaje={errorCarga} onReintentar={reintentar} />}
         {error && (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { prepararConfiguracion, abrirConfiguracion, elegirOpcion, opcionDe } from "./apoyo/configuracion-simulada.mjs";
+import { prepararConfiguracion, abrirConfiguracion, elegirOpcion, opcionDe, ASESOR } from "./apoyo/configuracion-simulada.mjs";
 
 // Configuración: el índice, una parte a la vez y la barra de guardar. La API se simula con
 // estado (ver apoyo/configuracion-simulada.mjs): no se lee ni se escribe la base.
@@ -299,6 +299,77 @@ test.describe("en el teléfono", () => {
       expect(height, `alto de "${await opcion.textContent()}"`).toBeGreaterThanOrEqual(40);
     }
   });
+});
+
+for (const { width, height } of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`la barra queda al pie de la ventana aunque la parte sea corta (${width}x${height})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await entrar(page);
+    const region = await elegir(page, "Mis datos");
+    const barra = region.locator(":scope > :last-child"); // la barra es lo último de la parte
+    await expect(guardar(barra)).toBeVisible();
+
+    // Con poll porque el panel entra con una animación que la corre un instante.
+    await expect
+      .poll(async () => {
+        const caja = await barra.boundingBox();
+        return Math.abs(caja.y + caja.height - height);
+      }, { message: "px entre el borde de abajo de la barra y el de la ventana" })
+      .toBeLessThanOrEqual(1);
+    // Y no queda nada para bajar: los márgenes negativos no agregan desplazamiento.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height);
+  });
+}
+
+test("en la computadora: el índice va del encabezado al pie de la ventana", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { datos } = await prepararConfiguracion(page);
+  // Con muchos asesores, Reparto queda más alto que la ventana.
+  datos.asesores = Array.from({ length: 20 }, (_, i) => ({ ...ASESOR, id: 100 + i, nombre: `Asesor ${i + 1}` }));
+  await abrirConfiguracion(page);
+
+  // Cuánto se aparta el índice del encabezado (64 px) y del pie de la ventana (900 px).
+  const desvio = async () => {
+    const caja = await indice(page).boundingBox();
+    return Math.max(Math.abs(caja.y - 64), Math.abs(caja.y + caja.height - 900));
+  };
+  await elegir(page, "Reparto entre asesores");
+  await expect.poll(desvio, { message: "px de desvío del índice" }).toBeLessThanOrEqual(1);
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect.poll(desvio, { message: "px de desvío del índice, ya abajo" }).toBeLessThanOrEqual(1);
+});
+
+test("a 1024 px, el campo para agregar una financiera se lee entero", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  const { datos } = await prepararConfiguracion(page);
+  datos.condiciones = { ...datos.condiciones, trabajaFinancieras: true, financieras: ["Financiera Norte"] };
+  await abrirConfiguracion(page);
+  const region = await elegir(page, "Financiación");
+  await expect(region.getByText("Financiera Norte", { exact: true })).toBeVisible();
+
+  await expect
+    .poll(async () => (await region.getByLabel("Agregar financiera").boundingBox()).width, { message: "ancho del campo en px" })
+    .toBeGreaterThanOrEqual(180);
+});
+
+test("a 320 px, Descartar y Guardar quedan en el mismo renglón", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await entrar(page);
+  const region = await elegir(page, "Ubicación");
+  await region.getByLabel("Dirección").fill(DIRECCION_NUEVA);
+  await expect(region.getByText("Cambios sin guardar")).toBeVisible();
+
+  const cajaDescartar = await descartar(region).boundingBox();
+  const cajaGuardar = await guardar(region).boundingBox();
+  expect(Math.abs(cajaDescartar.y - cajaGuardar.y), "px de diferencia de altura entre los dos botones").toBeLessThanOrEqual(1);
+});
+
+test("en Reparto, el interruptor de cada asesor dice de quién es", async ({ page }) => {
+  await entrar(page);
+  const region = await elegir(page, "Reparto entre asesores");
+  await expect(region.getByRole("switch", { name: "Asesor Simulado recibe consultas" })).toBeChecked();
 });
 
 test("ninguna parte desborda a lo ancho en 320, 390, 1024 y 1440", async ({ page }) => {

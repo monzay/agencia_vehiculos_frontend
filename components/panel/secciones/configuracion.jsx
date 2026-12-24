@@ -43,7 +43,7 @@ export function SeccionConfiguracion({ usuario, onUsuario, config, onConfig, ubi
   const { etiqueta } = PARTES.find((p) => p.id === parte);
 
   return (
-    <div className="max-w-6xl lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+    <div className="max-w-6xl scheme-dark lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8">
       <IndiceConfiguracion
         lineas={lineasDelIndice({ temas, usuario })}
         elegida={parte}

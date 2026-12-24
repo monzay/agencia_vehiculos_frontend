@@ -39,7 +39,7 @@ export function IndiceConfiguracion({ lineas, elegida, onElegir, className }) {
   return (
     <nav
       aria-label="Secciones de Configuración"
-      className={cn("space-y-5 lg:sticky lg:top-16 lg:-my-6 lg:-ml-4 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:border-r lg:border-border lg:py-6 lg:pl-1 lg:pr-3", className)}
+      className={cn("space-y-5 lg:sticky lg:top-16 lg:-my-6 lg:-ml-4 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:[scrollbar-width:thin] lg:border-r lg:border-border lg:pt-6 lg:pb-2 lg:pl-1 lg:pr-3", className)}
     >
       {GRUPOS.map((grupo) => (
         <div key={grupo.id} role="group" aria-labelledby={`configuracion-grupo-${grupo.id}`}>

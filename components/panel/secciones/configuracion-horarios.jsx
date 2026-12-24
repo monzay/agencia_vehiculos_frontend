@@ -24,7 +24,7 @@ function Franja({ nombre, tramo = "", desde, hasta, onDesde, onHasta, disabled }
             value={valor}
             onChange={(e) => onCambio(e.target.value)}
             disabled={disabled}
-            className={cn(CLASE_CAMPO, "w-26 px-2 scheme-dark max-sm:h-11 max-sm:w-28")}
+            className={cn(CLASE_CAMPO, "w-26 px-2 max-sm:h-11 max-sm:w-28")}
           />
         </div>
       ))}

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { aOpcion, deOpcion, validarNombreNuevo } from "@/lib/condiciones-venta";
 import { CLASE_CAMPO, ErrorDeCarga, ID_FORMULARIO } from "./configuracion-ui";
@@ -31,15 +30,13 @@ function PreguntaSiNo({ valor, onCambio, ...props }) {
 
 // Lista de nombres con campo para agregar y una cruz para sacar cada uno.
 // `ejemplo`: texto de ayuda del campo (no se guarda solo).
-function ListaNombres({ id, singular, ejemplo, nombres, onCambio, onError }) {
-  const [nuevo, setNuevo] = useState("");
-
+function ListaNombres({ id, singular, ejemplo, nombres, onCambio, texto: nuevo, onTexto, onError }) {
   function agregar() {
     const error = validarNombreNuevo(nombres, nuevo);
     if (error) return onError(error);
     onError(null);
     onCambio([...nombres, nuevo.trim()]);
-    setNuevo("");
+    onTexto("");
   }
 
   return (
@@ -70,7 +67,7 @@ function ListaNombres({ id, singular, ejemplo, nombres, onCambio, onError }) {
           value={nuevo}
           className={cn(CLASE_CAMPO, "max-sm:h-11 sm:flex-1")}
           placeholder={ejemplo}
-          onChange={(e) => setNuevo(e.target.value)}
+          onChange={(e) => onTexto(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -114,12 +111,12 @@ function CampoRespuestaGarantia({ valor, onCambio, ayudaId }) {
   );
 }
 
-function CamposFinanciacion({ estado, cambiar, setError }) {
+function CamposFinanciacion({ estado, cambiar, escritos, escribir, onError }) {
   return (
     <div>
       <PreguntaSiNo pregunta="¿Trabaja con bancos?" valor={estado.trabajaBancos} onCambio={(v) => cambiar("trabajaBancos", v)}>
         {estado.trabajaBancos === true && (
-          <ListaNombres id="cv-bancos-nuevo" singular="banco" ejemplo="Nombre de un banco" nombres={estado.bancos} onCambio={(l) => cambiar("bancos", l)} onError={setError} />
+          <ListaNombres id="cv-bancos-nuevo" singular="banco" ejemplo="Nombre de un banco" nombres={estado.bancos} onCambio={(l) => cambiar("bancos", l)} texto={escritos.bancos} onTexto={(t) => escribir("bancos", t)} onError={onError} />
         )}
       </PreguntaSiNo>
       <PreguntaSiNo pregunta="¿Trabaja con financieras?" valor={estado.trabajaFinancieras} onCambio={(v) => cambiar("trabajaFinancieras", v)}>
@@ -130,7 +127,9 @@ function CamposFinanciacion({ estado, cambiar, setError }) {
             ejemplo="Nombre de una financiera"
             nombres={estado.financieras}
             onCambio={(l) => cambiar("financieras", l)}
-            onError={setError}
+            texto={escritos.financieras}
+            onTexto={(t) => escribir("financieras", t)}
+            onError={onError}
           />
         )}
       </PreguntaSiNo>
@@ -145,17 +144,17 @@ function CamposFinanciacion({ estado, cambiar, setError }) {
   );
 }
 
-function CamposMedios({ estado, cambiar, setError }) {
+function CamposMedios({ estado, cambiar, escritos, escribir, onError }) {
   return (
     <div>
       <PreguntaSiNo pregunta="¿Acepta tarjetas?" valor={estado.aceptaTarjetas} onCambio={(v) => cambiar("aceptaTarjetas", v)}>
         {estado.aceptaTarjetas === true && (
-          <ListaNombres id="cv-tarjetas-nuevo" singular="tarjeta" ejemplo="Visa" nombres={estado.tarjetas} onCambio={(l) => cambiar("tarjetas", l)} onError={setError} />
+          <ListaNombres id="cv-tarjetas-nuevo" singular="tarjeta" ejemplo="Visa" nombres={estado.tarjetas} onCambio={(l) => cambiar("tarjetas", l)} texto={escritos.tarjetas} onTexto={(t) => escribir("tarjetas", t)} onError={onError} />
         )}
       </PreguntaSiNo>
       <PreguntaSiNo pregunta="¿Acepta cheques?" valor={estado.aceptaCheques} onCambio={(v) => cambiar("aceptaCheques", v)}>
         {estado.aceptaCheques === true && (
-          <ListaNombres id="cv-cheques-nuevo" singular="cheque" ejemplo="Al día" nombres={estado.cheques} onCambio={(l) => cambiar("cheques", l)} onError={setError} />
+          <ListaNombres id="cv-cheques-nuevo" singular="cheque" ejemplo="Al día" nombres={estado.cheques} onCambio={(l) => cambiar("cheques", l)} texto={escritos.cheques} onTexto={(t) => escribir("cheques", t)} onError={onError} />
         )}
       </PreguntaSiNo>
       <PreguntaSiNo pregunta="¿Acepta efectivo?" valor={estado.aceptaEfectivo} onCambio={(v) => cambiar("aceptaEfectivo", v)} />
@@ -199,7 +198,7 @@ const CAMPOS_DE_LA_PARTE = { financiacion: CamposFinanciacion, medios: CamposMed
 
 // Las tres partes de condiciones de venta comparten el mismo `tema`: cada una muestra solo sus campos.
 export function TarjetaCondiciones({ tema, parte }) {
-  const { cargando, errorCarga, reintentar, guardar } = tema;
+  const { cargando, errorCarga, reintentar, guardar, avisar } = tema;
   const Campos = CAMPOS_DE_LA_PARTE[parte];
 
   function enviar(e) {
@@ -213,7 +212,7 @@ export function TarjetaCondiciones({ tema, parte }) {
         <ErrorDeCarga mensaje={errorCarga} onReintentar={reintentar} />
       ) : (
         <fieldset disabled={cargando} className="min-w-0">
-          <Campos {...tema} />
+          <Campos {...tema} onError={(mensaje) => avisar(mensaje, parte)} />
         </fieldset>
       )}
     </form>

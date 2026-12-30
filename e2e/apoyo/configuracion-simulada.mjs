@@ -61,6 +61,7 @@ const datosIniciales = () => ({
   asesores: [{ ...ASESOR }],
   condicionesFalla: false, // mientras sea true, GET /api/condiciones-venta responde 500
   condicionesEspera: null, // una promesa: el GET de condiciones no responde hasta que se resuelva
+  horariosEspera: null, // ídem para el GET de horarios
   fallaAlGuardar: [], // claves de lo que falla al guardar: "ubicacion", "horarios", "condiciones"
 });
 
@@ -76,7 +77,10 @@ function rutasSimuladas(datos) {
   return {
     "GET /api/ubicacion": () => exito(datos.ubicacion),
     "PUT /api/ubicacion": guardando("ubicacion", (cuerpo) => (datos.ubicacion = { ...datos.ubicacion, ...cuerpo })),
-    "GET /api/horarios": () => exito(datos.horarios),
+    "GET /api/horarios": async () => {
+      await datos.horariosEspera;
+      return exito(datos.horarios);
+    },
     "PUT /api/horarios": guardando("horarios", (cuerpo) => (datos.horarios = cuerpo.dias)),
     "GET /api/condiciones-venta": async () => {
       await datos.condicionesEspera;
@@ -87,6 +91,8 @@ function rutasSimuladas(datos) {
     "GET /api/chat-web/config": () => exito(datos.chatWeb),
     "GET /api/config": () => exito(datos.config),
     "GET /api/asesores": () => exito(datos.asesores),
+    // Como el servidor real, guarda el email en minúsculas.
+    "PATCH /api/auth/me": ({ cuerpo }) => exito({ id: 1, rol: "admin", nombre: cuerpo.nombre, email: cuerpo.email.toLowerCase() }),
     "PATCH /api/asesores/12": (pedido) => {
       datos.asesores = datos.asesores.map((a) => ({ ...a, ...pedido.cuerpo }));
       return exito(datos.asesores[0]);

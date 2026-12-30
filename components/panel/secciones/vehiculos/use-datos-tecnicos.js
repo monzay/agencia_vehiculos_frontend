@@ -83,6 +83,9 @@ export function useDatosTecnicos(vehiculo, refVehiculo) {
 
   // Devuelve el aviso para el formulario si no se pudo; `null` si no hubo problema.
   async function guardar(ref) {
+    if (carga === "cargando") {
+      return 'El vehículo se guardó, pero sus datos técnicos todavía se estaban cargando. Probá de nuevo con "Guardar cambios".';
+    }
     if (carga !== "lista" || !hayQueGuardar(alDia, clave)) return null;
     try {
       await guardarDatosTecnicos(ref, alDia.valores);

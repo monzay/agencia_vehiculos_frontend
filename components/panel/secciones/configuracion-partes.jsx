@@ -1,4 +1,5 @@
 import { PARTES } from "@/lib/configuracion-indice";
+import { errorVisto } from "@/lib/condiciones-venta";
 import { TarjetaUbicacion } from "./configuracion-ubicacion";
 import { TarjetaHorarios } from "./configuracion-horarios";
 import { TarjetaCondiciones } from "./configuracion-condiciones";
@@ -56,13 +57,13 @@ export const contenidoDeLaParte = (id, props) => CONTENIDOS[id](props);
 export function barraDeLaParte(id, temas) {
   const barra = BARRAS[id];
   if (!barra) return null;
-  const { sucio, guardando, error, ok, descartar } = temas[barra.tema];
+  const { sucio, guardando, error, parteError, ok, descartar } = temas[barra.tema];
   return (
     <BarraGuardado
       formId={ID_FORMULARIO}
       sucio={sucio}
       guardando={guardando}
-      error={error}
+      error={errorVisto(error, parteError, id, etiquetaDe)}
       ok={ok}
       textoOk={barra.textoOk}
       otras={otrasConCambios(id, temas)}

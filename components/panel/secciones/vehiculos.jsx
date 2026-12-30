@@ -85,6 +85,7 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
 
   const editando = editRef != null;
   const datosTecnicos = useRef(null);
+  const recargaPendiente = useRef(false);
   const [sesion, setSesion] = useState(0); // cambia cada vez que se abre el formulario
 
   // Filtros de la sección Vehículos.
@@ -229,9 +230,16 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
     setForm((prev) => ({ ...prev, imagenes: prev.imagenes.filter((u) => u !== url) }));
   }
 
+  function recargar() {
+    recargaPendiente.current = false;
+    onRecargar?.();
+  }
+
   // Mientras guarda no se cierra: la respuesta tiene que volver a este formulario.
   function cerrarFormulario() {
-    if (!guardando) setAbierto(false);
+    if (guardando) return;
+    setAbierto(false);
+    if (recargaPendiente.current) recargar();
   }
 
   async function enviar(e) {
@@ -283,10 +291,12 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
         // El vehículo ya existe: el próximo guardado lo edita, no crea otro.
         setEditRef(refGuardado);
         setError(aviso);
+        // Si la API está caída, recargar desmonta el formulario: queda para cuando se cierre.
+        recargaPendiente.current = true;
       } else {
         setAbierto(false);
+        recargar();
       }
-      onRecargar?.();
     } catch (err) {
       setError(err.message || "No se pudo guardar el vehículo.");
     } finally {

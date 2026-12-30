@@ -258,8 +258,13 @@ for (const { nombre, ancho, alto } of TAMANOS) {
       await abrirEdicion(page);
       await expect(casillero(page, "Válvulas")).toBeDisabled();
       await page.getByRole("button", { name: "Guardar cambios" }).click();
-      await esperarCerrado(page);
+
+      await expect(page.getByRole("alert").filter({ hasText: "sus datos técnicos todavía se estaban cargando" })).toBeVisible();
+      await expect(modal(page, "Editar vehículo")).toBeVisible();
       abrir();
+      await expect(casillero(page, "Válvulas")).toHaveValue("8");
+      await page.getByRole("button", { name: "Guardar cambios" }).click();
+      await esperarCerrado(page);
       expect(de("guardar")).toHaveLength(0);
     });
 
@@ -336,6 +341,34 @@ for (const { nombre, ancho, alto } of TAMANOS) {
       await expect(page.getByText("Búsqueda terminada")).toHaveCount(0);
       await botonBuscar(page).click();
       await expect(page.locator("[aria-live]").filter({ hasText: "Búsqueda terminada" })).toHaveCount(1);
+    });
+
+    test("con el aviso a la vista no se recarga el panel; se recarga al cerrar o al guardar bien", async ({ page }) => {
+      let fallan = true;
+      await preparar(page, { guardar: () => (fallan ? falla(500, "Error interno") : guardado({ valvulas: "16" })) });
+      let recargas = 0;
+      page.on("request", (r) => r.method() === "GET" && new URL(r.url()).pathname === "/api/vehiculos/admin/todos" && recargas++);
+      const aviso = page.getByText(/El vehículo se guardó, pero sus datos técnicos no/);
+      const conAviso = async () => {
+        await abrirAlta(page);
+        await casillero(page, "Válvulas").fill("16");
+        recargas = 0;
+        await page.getByRole("button", { name: "Crear vehículo" }).click();
+        await expect(aviso).toBeVisible();
+        await page.waitForTimeout(500);
+        expect(recargas).toBe(0);
+      };
+
+      await conAviso();
+      await page.getByRole("button", { name: "Cancelar" }).click();
+      await esperarCerrado(page);
+      await expect.poll(() => recargas).toBe(1);
+
+      await conAviso();
+      fallan = false;
+      await page.getByRole("button", { name: "Guardar cambios" }).click();
+      await esperarCerrado(page);
+      await expect.poll(() => recargas).toBe(1);
     });
 
     test("Los datos no se pudieron guardar: el formulario sigue abierto y no crea otro vehículo", async ({ page }) => {

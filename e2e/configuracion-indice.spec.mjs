@@ -108,6 +108,66 @@ test.describe("en la computadora", () => {
     await expect(itemDelIndice(page, "Financiación")).not.toContainText("No se pudo cargar");
   });
 
+  test("hasta que cargan los datos no se puede editar: con la API lenta no pisa los horarios", async ({ page }) => {
+    const { datos, envios } = await prepararConfiguracion(page);
+    let soltar;
+    datos.horariosEspera = new Promise((resolver) => (soltar = resolver));
+    await abrirConfiguracion(page);
+
+    await expect(page.getByRole("status", { name: "Cargando" })).toBeVisible();
+    await expect(indice(page)).toHaveCount(0);
+    await expect(page.getByRole("switch")).toHaveCount(0);
+
+    soltar();
+    const region = await elegir(page, "Horarios de atención");
+    await region.getByRole("switch", { name: "Sábado abierto" }).click();
+    await guardar(region).click();
+    await expect(region.getByText("Todo guardado")).toBeVisible();
+    expect(envios).toHaveLength(1);
+    expect(envios[0].cuerpo.dias.find((d) => d.dia === 1)).toMatchObject({ abierto: true, apertura: "09:00", cierre: "13:00" });
+  });
+
+  test("Mis datos: si el servidor guarda el email en minúsculas, queda guardado", async ({ page }) => {
+    await entrar(page);
+    const region = await elegir(page, "Mis datos");
+    const email = region.getByLabel("Email (usuario para ingresar)");
+    await email.fill("Joel@Agencia.com");
+    await guardar(region).click();
+
+    await expect(email).toHaveValue("joel@agencia.com");
+    await expect(region.getByText("Todo guardado")).toBeVisible();
+    await expect(guardar(region)).toBeDisabled();
+  });
+
+  test("un banco escrito sin agregar sigue ahí al volver a Financiación", async ({ page }) => {
+    const { datos } = await prepararConfiguracion(page);
+    datos.condiciones = { ...datos.condiciones, trabajaBancos: true, bancos: ["Galicia"] };
+    await abrirConfiguracion(page);
+    const region = await elegir(page, "Financiación");
+    await region.getByLabel("Agregar banco").fill("Macro");
+    await expect(region.getByText("Todo guardado")).toBeVisible(); // escribir sin agregar no es un cambio
+
+    await elegir(page, "Ubicación");
+    const volvio = await elegir(page, "Financiación");
+    await expect(volvio.getByLabel("Agregar banco")).toHaveValue("Macro");
+
+    await elegirOpcion(volvio, "¿Trabaja con financieras?", "No");
+    await descartar(volvio).click();
+    await expect(volvio.getByLabel("Agregar banco")).toHaveValue("");
+  });
+
+  test("el error de otra parte dice de cuál es", async ({ page }) => {
+    const { datos } = await prepararConfiguracion(page);
+    datos.condiciones = { ...datos.condiciones, trabajaBancos: true, bancos: ["Galicia"] };
+    await abrirConfiguracion(page);
+    const financiacion = await elegir(page, "Financiación");
+    await financiacion.getByRole("button", { name: "Agregar banco" }).click();
+    await expect(financiacion.getByRole("alert")).toHaveText("Escribí un nombre.");
+
+    const medios = await elegir(page, "Medios de pago");
+    await expect(medios.getByRole("alert")).toHaveText("Financiación: Escribí un nombre.");
+  });
+
   test("Descartar vuelve a lo guardado sin mandar nada", async ({ page }) => {
     const { envios } = await entrar(page);
     const region = await elegir(page, "Ubicación");

@@ -13,7 +13,7 @@ function validar({ nombre, email }) {
 }
 
 export function useMisDatos(usuario, onUsuario) {
-  const { borrador, original, cambiar, descartar: volver } = useBorrador(usuario, aFormulario);
+  const { borrador, original, cambiar, reemplazar, descartar: volver } = useBorrador(usuario, aFormulario);
   const { guardando, error, ok, reiniciar, quitarOk, ejecutar } = useGuardado();
 
   const sucio = borrador.nombre.trim() !== original.nombre || borrador.email.trim() !== original.email;
@@ -34,6 +34,7 @@ export function useMisDatos(usuario, onUsuario) {
       mensajeError: "No se pudieron guardar los cambios.",
       enviar: async () => {
         const actualizado = await actualizarMiPerfil({ nombre: borrador.nombre.trim(), email: borrador.email.trim() });
+        reemplazar(aFormulario(actualizado));
         onUsuario?.(actualizado);
       },
     });

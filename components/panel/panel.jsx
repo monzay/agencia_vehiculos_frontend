@@ -76,6 +76,8 @@ export function Panel({ consultaId = null }) {
   const [ubicacion, setUbicacion] = useState(null); // solo la usa Configuración (admin)
   const [horarios, setHorarios] = useState([]);     // solo los usa Configuración (admin)
   const [cargando, setCargando] = useState(true);
+  // true recién cuando la primera carga termina bien: antes, Configuración mostraría datos vacíos como reales.
+  const [cargado, setCargado] = useState(false);
   const [error, setError] = useState(null);
   // Token para forzar recarga de las secciones self-fetch (Clientes/Ventas/Financiación)
   // al tocar "Actualizar".
@@ -177,6 +179,7 @@ export function Panel({ consultaId = null }) {
         setConfig(c || null);
         setUbicacion(u || null);
         setHorarios(h || []);
+        setCargado(true);
       })
       .catch((e) => setError(e.message))
       .finally(() => setCargando(false));
@@ -340,7 +343,12 @@ export function Panel({ consultaId = null }) {
               )}
               {seccion === "asesores" && <SeccionAsesores asesores={asesores} busqueda={busqueda} onRecargar={cargar} esAdmin={esAdmin} />}
               {seccion === "entregas" && puedeVer(permisosVigentes, "entregas") && <SeccionEntregas />}
-              {seccion === "configuracion" && esAdmin && (
+              {seccion === "configuracion" && esAdmin && !cargado && (
+                <div role="status" aria-label="Cargando" className="flex justify-center py-16 text-muted-foreground">
+                  <Loader2 className="w-6 h-6 animate-spin" />
+                </div>
+              )}
+              {seccion === "configuracion" && esAdmin && cargado && (
                 <SeccionConfiguracion
                   usuario={usuario}
                   onUsuario={setUsuario}

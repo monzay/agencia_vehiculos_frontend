@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Car, Plus, Pencil, X, Loader2, BadgePercent, Gift, Upload, Image as ImageIcon, RotateCcw, Handshake, BookmarkCheck, ListPlus } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Car, Plus, Pencil, X, Loader2, BadgePercent, Gift, Upload, Image as ImageIcon, RotateCcw, Handshake, BookmarkCheck } from "lucide-react";
 import {
   crearVehiculo,
   actualizarVehiculo,
@@ -12,9 +12,9 @@ import { Modal, ModalPie } from "../ui/modal";
 import { numerarVehiculos } from "@/lib/vehiculos";
 import { fechaCorta } from "./senas/formato";
 import { Campo, CampoNumero } from "../ui/campo";
-import { ImportarLista } from "./vehiculos/importar-lista";
 import { QrVehiculo } from "../qr-vehiculo";
 import { EliminarVehiculo } from "./vehiculos/eliminar-vehiculo";
+import { DatosTecnicos } from "./vehiculos/datos-tecnicos";
 import { TIPOS_VEHICULO, tipoVehiculo } from "@/lib/tipos-vehiculo";
 import { COMBUSTIBLES, etiquetaCombustible } from "@/lib/combustibles";
 import { IMAGENES_ADICIONALES_MAX, lugaresLibres, repartirElegidas, imagenesParaGuardar } from "@/lib/imagenes-vehiculo";
@@ -77,7 +77,6 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
   const [detalle, setDetalle] = useState(null); // vehículo abierto en el modal de detalle
   const [subiendoPrincipal, setSubiendoPrincipal] = useState(false);
   const [subiendoGaleria, setSubiendoGaleria] = useState(false);
-  const [importando, setImportando] = useState(false); // modal "Importar lista"
 
   // Solo el stock que sigue a la venta. Vender (y deshacer una venta) se hace
   // en el legajo del trámite, en Documentos: acá no hay vendidos.
@@ -85,6 +84,8 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
   const origen = vehiculos || [];
 
   const editando = editRef != null;
+  const datosTecnicos = useRef(null);
+  const [sesion, setSesion] = useState(0); // cambia cada vez que se abre el formulario
 
   // Filtros de la sección Vehículos.
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
@@ -127,6 +128,8 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
   }, [origen, busqueda, filtros]);
 
   function abrirAlta() {
+    if (guardando) return;
+    setSesion((n) => n + 1);
     setEditRef(null);
     setForm(FORM_VACIO);
     setError(null);
@@ -134,6 +137,8 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
   }
 
   function abrirEdicion(v) {
+    if (guardando) return;
+    setSesion((n) => n + 1);
     setEditRef(v.ref);
     setForm({
       marca: v.brand || "",
@@ -224,6 +229,11 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
     setForm((prev) => ({ ...prev, imagenes: prev.imagenes.filter((u) => u !== url) }));
   }
 
+  // Mientras guarda no se cierra: la respuesta tiene que volver a este formulario.
+  function cerrarFormulario() {
+    if (!guardando) setAbierto(false);
+  }
+
   async function enviar(e) {
     e.preventDefault();
     if (!form.marca.trim() || !form.modelo.trim() || !form.anio || !form.precio) {
@@ -262,10 +272,20 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
       // La imagen principal va primera (el backend usa fotos_json[0] como principal).
       imgs: imagenesParaGuardar(form.imagenPrincipal, form.imagenes),
     };
+    // Se toma antes de esperar: se guarda lo que estaba a la vista al tocar Guardar.
+    const guardarTecnicos = datosTecnicos.current?.guardar;
     try {
+      let refGuardado = editRef;
       if (editando) await actualizarVehiculo(editRef, payload);
-      else await crearVehiculo(payload);
-      setAbierto(false);
+      else refGuardado = (await crearVehiculo(payload)).ref;
+      const aviso = await guardarTecnicos?.(refGuardado);
+      if (aviso) {
+        // El vehículo ya existe: el próximo guardado lo edita, no crea otro.
+        setEditRef(refGuardado);
+        setError(aviso);
+      } else {
+        setAbierto(false);
+      }
       onRecargar?.();
     } catch (err) {
       setError(err.message || "No se pudo guardar el vehículo.");
@@ -378,20 +398,12 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <p className="text-sm text-muted-foreground">{`${origen.length} en el catálogo`}</p>
         {esAdmin && (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setImportando(true)}
-              className="inline-flex items-center gap-2 h-9 px-4 rounded-lg border border-border text-sm font-medium text-foreground hover:border-accent/50 transition-colors"
-            >
-              <ListPlus className="w-4 h-4" /> Importar lista
-            </button>
-            <button
-              onClick={abrirAlta}
-              className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-accent text-accent-foreground text-sm font-medium hover:opacity-90 transition-opacity"
-            >
-              <Plus className="w-4 h-4" /> Nuevo vehículo
-            </button>
-          </div>
+          <button
+            onClick={abrirAlta}
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-accent text-accent-foreground text-sm font-medium hover:opacity-90 transition-opacity"
+          >
+            <Plus className="w-4 h-4" /> Nuevo vehículo
+          </button>
         )}
       </div>
 
@@ -570,7 +582,7 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
       </div>
 
       {abierto && (
-        <Modal titulo={editando ? "Editar vehículo" : "Nuevo vehículo"} icono={editando ? Pencil : Plus} onCerrar={() => setAbierto(false)}>
+        <Modal titulo={editando ? "Editar vehículo" : "Nuevo vehículo"} icono={editando ? Pencil : Plus} onCerrar={cerrarFormulario}>
           <form onSubmit={enviar} className="flex flex-col min-h-0">
             <div className="px-6 py-5 space-y-4 overflow-y-auto">
               <div className="grid grid-cols-3 gap-3">
@@ -642,6 +654,7 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
                   className="w-full px-3 py-2 rounded-lg bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-accent resize-y"
                 />
               </label>
+              <DatosTecnicos key={sesion} ref={datosTecnicos} vehiculo={form} refVehiculo={editRef} />
               {/* Imagen principal */}
               <div>
                 <span className="block text-xs font-medium text-muted-foreground mb-1.5">Imagen principal del vehículo</span>
@@ -705,10 +718,10 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
               </label>
             </div>
 
-            {error && <div className="mx-6 my-3 shrink-0 bg-destructive/10 border border-destructive/30 rounded-lg p-2.5 text-sm text-destructive">{error}</div>}
+            {error && <div role="alert" className="mx-6 my-3 shrink-0 bg-destructive/10 border border-destructive/30 rounded-lg p-2.5 text-sm text-destructive">{error}</div>}
 
             <ModalPie>
-              <button type="button" onClick={() => setAbierto(false)} className="h-9 px-4 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground">Cancelar</button>
+              <button type="button" onClick={cerrarFormulario} disabled={guardando} className="h-9 px-4 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground disabled:opacity-50">Cancelar</button>
               <button type="submit" disabled={guardando} className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-accent text-accent-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">
                 {guardando && <Loader2 className="w-4 h-4 animate-spin" />}
                 {guardando ? "Guardando…" : editando ? "Guardar cambios" : "Crear vehículo"}
@@ -791,8 +804,6 @@ export function SeccionVehiculos({ vehiculos, busqueda, onRecargar, esAdmin = fa
           </ModalPie>
         </Modal>
       )}
-
-      {importando && <ImportarLista onCerrar={() => setImportando(false)} onImportado={onRecargar} />}
     </div>
   );
 }

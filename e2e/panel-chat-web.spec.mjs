@@ -141,12 +141,18 @@ test("Falla el aviso", async ({ page }) => {
   await expect(page.getByRole("status").filter({ hasText: AVISO_FALLIDO })).toBeVisible();
 });
 
+/** Entra a la parte "Chat web" de Configuración, pasando por el índice. */
+async function abrirChatWeb(page) {
+  await page.locator("aside").getByText("Configuración", { exact: true }).click();
+  await page.getByRole("navigation", { name: "Secciones de Configuración" }).getByRole("button", { name: /^Chat web/ }).click();
+  return page.getByRole("switch", { name: "Chat web (túnel)" });
+}
+
 /** Abre Configuración y devuelve el interruptor del túnel. */
 async function abrirInterruptorDelTunel(page) {
   await page.addInitScript((valor) => localStorage.setItem("agencia_token", valor), apoyo.tokenAdmin);
   await page.goto("/admin");
-  await page.locator("aside").getByText("Configuración", { exact: true }).click();
-  return page.getByRole("switch", { name: "Chat web (túnel)" });
+  return abrirChatWeb(page);
 }
 
 test("Se apaga por un problema", async ({ page }) => {
@@ -169,8 +175,7 @@ test("Se apaga por un problema", async ({ page }) => {
   await expect(interruptor).not.toBeChecked();
 
   await page.reload();
-  await page.locator("aside").getByText("Configuración", { exact: true }).click();
-  await expect(page.getByRole("switch", { name: "Chat web (túnel)" })).not.toBeChecked();
+  await expect(await abrirChatWeb(page)).not.toBeChecked();
   const fila = await datos.prisma.configuracion.findUnique({ where: { clave: "chat_web_activo" } });
   expect(fila?.valor).toBe("0");
 });

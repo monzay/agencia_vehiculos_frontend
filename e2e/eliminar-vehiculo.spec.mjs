@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-// Eliminar un vehículo desde el panel, contra el stack local. Crea sus propios autos y al
-// terminar borra físicamente solo los ids que creó.
+// Eliminar un vehículo desde el panel, contra el stack local. Crea sus propios autos y su
+// propio asesor, y al terminar borra físicamente solo los ids que creó.
 
 const BACKEND = new URL("../../backend/", import.meta.url);
 const API = "http://localhost:4000/api";
@@ -30,12 +30,8 @@ const crearAuto = (sufijo) =>
     },
   });
 
-async function obtenerAsesor() {
-  const existente = await prisma.usuarios.findFirst({
-    where: { rol: "asesor", activo: true, deleted_at: null },
-    select: { id: true, rol: true, nombre: true },
-  });
-  if (existente) return existente;
+// Uno propio y sin secciones: un asesor de la base puede tener Vehículos y entonces sí ve "Eliminar".
+async function crearAsesorSinSecciones() {
   const creado = await prisma.usuarios.create({
     data: { nombre: `E2E asesor ${SELLO}`, email: `e2e-elim-${SELLO}@example.com`, password_hash: "x", rol: "asesor" },
     select: { id: true, rol: true, nombre: true },
@@ -56,7 +52,7 @@ test.beforeAll(async () => {
     select: { id: true, rol: true, nombre: true },
   });
   tokenAdmin = firmarToken(admin);
-  tokenAsesor = firmarToken(await obtenerAsesor());
+  tokenAsesor = firmarToken(await crearAsesorSinSecciones());
   autoAEliminar = await crearAuto("a");
   autoACancelar = await crearAuto("b");
 });
@@ -64,9 +60,12 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (!prisma) return;
   const ids = [autoAEliminar?.id, autoACancelar?.id].filter(Boolean);
-  await prisma.autos.deleteMany({ where: { id: { in: ids } } });
-  if (asesorTemporalId) await prisma.usuarios.delete({ where: { id: asesorTemporalId } });
-  await prisma.$disconnect();
+  try {
+    await prisma.autos.deleteMany({ where: { id: { in: ids } } });
+    if (asesorTemporalId) await prisma.usuarios.delete({ where: { id: asesorTemporalId } });
+  } finally {
+    await prisma.$disconnect();
+  }
 });
 
 async function abrirVehiculos(page, token) {
@@ -104,7 +103,13 @@ test("cancelar la confirmación no elimina el vehículo", async ({ page }) => {
 });
 
 test("un asesor no ve el botón de eliminar", async ({ page }) => {
+  // Mientras cargan los permisos el botón está oculto igual: se espera la respuesta antes de mirar.
+  const permisos = page.waitForResponse(
+    (r) => r.url().endsWith("/api/permisos/mias") && r.request().method() === "GET" && r.ok(),
+  );
   await abrirVehiculos(page, tokenAsesor);
+  const { data } = await (await permisos).json();
+  expect(data.secciones).toEqual([]);
   await expect(fila(page, autoACancelar)).toBeVisible();
   await expect(page.getByTitle("Eliminar")).toHaveCount(0);
 });

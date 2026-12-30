@@ -1,156 +1,114 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Clock } from "lucide-react";
-import { guardarHorarios } from "@/lib/api";
-import { CabeceraTarjeta } from "./configuracion-ui";
-import { Card, CardContent, CardFooter } from "@/components/interfaz/tarjeta";
+import { CLASE_CAMPO, CLASE_INTERRUPTOR, ID_FORMULARIO } from "./configuracion-ui";
 import { Boton } from "@/components/interfaz/boton";
 import { Input } from "@/components/interfaz/entrada";
 import { Switch } from "@/components/interfaz/interruptor";
-import { Alert, AlertDescription } from "@/components/interfaz/alerta";
-import { ORDEN, aFormulario, aPayload, apagarCortado, prenderCortado, validarHorarios } from "@/lib/horarios";
+import { ORDEN } from "@/lib/horarios";
+import { cn } from "@/lib/utilidades";
 
-export function TarjetaHorarios({ horarios, onHorarios }) {
-  const [mapa, setMapa] = useState(() => aFormulario(horarios));
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState(null);
-  const [ok, setOk] = useState(false);
+// Las dos horas de una franja. `tramo` distingue los nombres accesibles de la segunda ("tarde ").
+function Franja({ nombre, tramo = "", desde, hasta, onDesde, onHasta, disabled }) {
+  const horas = [
+    { etiqueta: `Apertura ${tramo}${nombre}`, valor: desde, onCambio: onDesde },
+    { etiqueta: `Cierre ${tramo}${nombre}`, valor: hasta, onCambio: onHasta },
+  ];
+  return (
+    <div className="flex items-center gap-1.5">
+      {horas.map(({ etiqueta, valor, onCambio }, i) => (
+        <div key={etiqueta} className="flex items-center gap-1.5">
+          {i > 0 && <span className="text-sm text-muted-foreground">a</span>}
+          <Input
+            type="time"
+            aria-label={etiqueta}
+            value={valor}
+            onChange={(e) => onCambio(e.target.value)}
+            disabled={disabled}
+            className={cn(CLASE_CAMPO, "w-26 px-2 max-sm:h-11 max-sm:w-28")}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
 
-  // El panel carga los horarios de forma asíncrona: se sincroniza al llegar.
-  useEffect(() => setMapa(aFormulario(horarios)), [horarios]);
+function FilaDia({ nombre, d, onCampo, onCortado, disabled }) {
+  const textoCorte = d.cortado ? "Sacar el corte" : "Agregar corte";
+  return (
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2 border-t border-border py-2.5 first:border-t-0 @xl:min-h-14 @xl:grid-cols-[2rem_5.5rem_minmax(0,1fr)]">
+      <Switch
+        checked={d.abierto}
+        onCheckedChange={(v) => onCampo("abierto", v)}
+        disabled={disabled}
+        aria-label={`${nombre} abierto`}
+        className={CLASE_INTERRUPTOR}
+      />
+      <span className="text-sm font-medium">{nombre}</span>
+      {d.abierto ? (
+        <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2 @xl:col-span-1">
+          <Franja
+            nombre={nombre}
+            desde={d.apertura}
+            hasta={d.cierre}
+            onDesde={(v) => onCampo("apertura", v)}
+            onHasta={(v) => onCampo("cierre", v)}
+            disabled={disabled}
+          />
+          {d.cortado && (
+            <Franja
+              nombre={nombre}
+              tramo="tarde "
+              desde={d.apertura_2}
+              hasta={d.cierre_2}
+              onDesde={(v) => onCampo("apertura_2", v)}
+              onHasta={(v) => onCampo("cierre_2", v)}
+              disabled={disabled}
+            />
+          )}
+          {/* Es el mismo botón con y sin corte, así el foco no se pierde al tocarlo. */}
+          <button
+            type="button"
+            aria-label={`${textoCorte} ${nombre}`}
+            onClick={() => onCortado(!d.cortado)}
+            disabled={disabled}
+            className="rounded-sm text-[13px] text-muted-foreground underline decoration-border underline-offset-4 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-9"
+          >
+            {textoCorte}
+          </button>
+        </div>
+      ) : (
+        <span className="col-span-full text-sm text-muted-foreground @xl:col-span-1">Cerrado</span>
+      )}
+    </div>
+  );
+}
 
-  const inicial = useMemo(() => aFormulario(horarios), [horarios]);
-  const sinCambios = JSON.stringify(mapa) === JSON.stringify(inicial);
+export function TarjetaHorarios({ tema }) {
+  const { mapa, cambiarCampo, cambiarCortado, copiarElLunes, guardando, guardar } = tema;
 
-  const set = (dia, campo, valor) => {
-    setMapa((m) => ({ ...m, [dia]: { ...m[dia], [campo]: valor } }));
-    setOk(false);
-  };
-
-  const cambiarCortado = (dia, prendido) => {
-    setMapa((m) => ({ ...m, [dia]: prendido ? prenderCortado(m[dia]) : apagarCortado(m[dia]) }));
-    setOk(false);
-  };
-
-  async function enviar(e) {
+  function enviar(e) {
     e.preventDefault();
-    setError(null);
-    setOk(false);
-
-    const problema = validarHorarios(mapa);
-    if (problema) return setError(problema);
-
-    setGuardando(true);
-    try {
-      const guardados = await guardarHorarios(aPayload(mapa));
-      onHorarios?.(guardados);
-      setOk(true);
-    } catch (err) {
-      setError(err.message || "No se pudieron guardar los horarios.");
-    } finally {
-      setGuardando(false);
-    }
+    guardar();
   }
 
   return (
-    <Card>
-      <CabeceraTarjeta
-        icon={Clock}
-        iconClassName="text-white"
-        titulo="Horarios de atención"
-        descripcion="El bot los usa para responder si la agencia está abierta. Apagá el día para marcarlo cerrado; si cierra al mediodía, activá Cortado para cargar la segunda franja."
-      />
-
-      <form onSubmit={enviar}>
-        <CardContent className="space-y-2">
-          {ORDEN.map(({ dia, nombre }) => {
-            const d = mapa[dia];
-            return (
-              <div
-                key={dia}
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-secondary/40 px-4 py-3"
-              >
-                <span className="w-24 text-sm text-foreground">{nombre}</span>
-                <Switch checked={d.abierto} onCheckedChange={(v) => set(dia, "abierto", v)} disabled={guardando} />
-                {d.abierto ? (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="time"
-                        aria-label={`Apertura ${nombre}`}
-                        value={d.apertura}
-                        onChange={(e) => set(dia, "apertura", e.target.value)}
-                        disabled={guardando}
-                        className="w-32 scheme-dark"
-                      />
-                      <span className="text-sm text-muted-foreground">a</span>
-                      <Input
-                        type="time"
-                        aria-label={`Cierre ${nombre}`}
-                        value={d.cierre}
-                        onChange={(e) => set(dia, "cierre", e.target.value)}
-                        disabled={guardando}
-                        className="w-32 scheme-dark"
-                      />
-                    </div>
-                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Switch
-                        checked={d.cortado}
-                        onCheckedChange={(v) => cambiarCortado(dia, v)}
-                        disabled={guardando}
-                        aria-label={`Horario cortado ${nombre}`}
-                      />
-                      Cortado
-                    </label>
-                    {d.cortado && (
-                      <div className="flex basis-full items-center gap-2 sm:pl-32">
-                        <span className="w-4 text-right text-sm text-muted-foreground">y</span>
-                        <Input
-                          type="time"
-                          aria-label={`Apertura tarde ${nombre}`}
-                          value={d.apertura_2}
-                          onChange={(e) => set(dia, "apertura_2", e.target.value)}
-                          disabled={guardando}
-                          className="w-32 scheme-dark"
-                        />
-                        <span className="text-sm text-muted-foreground">a</span>
-                        <Input
-                          type="time"
-                          aria-label={`Cierre tarde ${nombre}`}
-                          value={d.cierre_2}
-                          onChange={(e) => set(dia, "cierre_2", e.target.value)}
-                          disabled={guardando}
-                          className="w-32 scheme-dark"
-                        />
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <span className="text-sm text-muted-foreground">Cerrado</span>
-                )}
-              </div>
-            );
-          })}
-
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          {ok && (
-            <Alert>
-              <AlertDescription>Horarios actualizados.</AlertDescription>
-            </Alert>
-          )}
-        </CardContent>
-
-        <CardFooter className="justify-end border-t pt-4">
-          <Boton type="submit" disabled={sinCambios || guardando}>
-            {guardando ? "Guardando…" : "Guardar horarios"}
-          </Boton>
-        </CardFooter>
-      </form>
-    </Card>
+    <form id={ID_FORMULARIO} onSubmit={enviar}>
+      {/* Con la parte angosta (teléfono o 1024 px), las horas van debajo del nombre del día. */}
+      <div className="@container">
+        {ORDEN.map(({ dia, nombre }) => (
+          <FilaDia
+            key={dia}
+            nombre={nombre}
+            d={mapa[dia]}
+            onCampo={(campo, valor) => cambiarCampo(dia, campo, valor)}
+            onCortado={(prendido) => cambiarCortado(dia, prendido)}
+            disabled={guardando}
+          />
+        ))}
+      </div>
+      <Boton type="button" variant="outline" onClick={copiarElLunes} disabled={guardando} className="mt-3">
+        Copiar el lunes a martes–viernes
+      </Boton>
+    </form>
   );
 }

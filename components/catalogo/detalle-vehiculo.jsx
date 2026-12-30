@@ -13,6 +13,7 @@ import {
   etiquetaDescuento,
   etiquetaPromo,
   condicionesDePago,
+  kilometrosDe,
 } from "@/lib/vehiculos";
 import { consultarVehiculo } from "@/lib/consultar-desde-catalogo";
 import { useNombreAgencia } from "@/lib/negocio";
@@ -182,7 +183,7 @@ function DetalleVehiculo({ refVehiculo, origen }) {
 
 function DetalleContenido({ vehiculo, fotoActiva, setFotoActiva }) {
   const fotos = vehiculo.imagenes?.length ? vehiculo.imagenes : [vehiculo.image];
-  const sinKm = vehiculo.condicion === "usado" && vehiculo.kms === 0;
+  const kilometros = kilometrosDe(vehiculo);
   const descuento = vehiculo.ahorro > 0 ? vehiculo.descuento : null;
   const promos = vehiculo.promociones ?? [];
   const condiciones = condicionesDePago(vehiculo);
@@ -246,9 +247,9 @@ function DetalleContenido({ vehiculo, fotoActiva, setFotoActiva }) {
         {/* Ficha técnica */}
         <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5">
           <Especificacion icon={Calendar} rotulo="Año">{vehiculo.year}</Especificacion>
-          <Especificacion icon={Gauge} rotulo="Kilómetros">
-            {sinKm ? "0 km" : `${vehiculo.kms.toLocaleString("es-AR")} km`}
-          </Especificacion>
+          {kilometros && (
+            <Especificacion icon={Gauge} rotulo="Kilómetros">{kilometros}</Especificacion>
+          )}
           <Especificacion icon={Fuel} rotulo="Combustible">{etiquetaCombustible(vehiculo.combustible) ?? "—"}</Especificacion>
           <Especificacion icon={tipo.icono} rotulo="Condición">
             {vehiculo.condicion === "0km" ? "0 km" : "Usado"}
